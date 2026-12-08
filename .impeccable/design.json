@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T14:12:00+03:00",
+  "title": "Design System: Kasa Açık! v3.0 (Faz 2C Tamamlandı)",
+  "extensions": {
+    "colorMeta": {
+      "industrial-primary": {
+        "role": "primary",
+        "displayName": "Servis Amberi",
+        "canonical": "#f59e0b",
+        "tonalRamp": ["#170f02", "#2c2110", "#3a2b14", "#8c621d", "#c28010", "#f59e0b", "#fbbf24", "#fde7b0"]
+      },
+      "industrial-secondary": {
+        "role": "secondary",
+        "displayName": "Endüstriyel Teal",
+        "canonical": "#4fd1c5",
+        "tonalRamp": ["#0b2220", "#133a37", "#1c5853", "#287a73", "#38a39a", "#4fd1c5", "#86e5dc", "#ccf7f2"]
+      },
+      "industrial-bg": {
+        "role": "neutral",
+        "displayName": "Anote Grafit",
+        "canonical": "#111418",
+        "tonalRamp": ["#0b0d10", "#111418", "#171b21", "#1d222a", "#252c36", "#323b47", "#5c6878", "#a4adba"]
+      },
+      "workshop-primary": {
+        "role": "primary",
+        "displayName": "Tezgâh Camgöbeği",
+        "canonical": "#53ebdc",
+        "tonalRamp": ["#072226", "#11343a", "#164248", "#2c676d", "#3bb3ba", "#53ebdc", "#8cfaf0", "#d8fffb"]
+      },
+      "cyber-primary": {
+        "role": "primary",
+        "displayName": "Siber Neon Cyan",
+        "canonical": "#00f0ff",
+        "tonalRamp": ["#040d1a", "#0c2b3e", "#113c54", "#1e7f99", "#129bc2", "#00f0ff", "#70f7ff", "#d4fdff"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display (Bahnschrift)", "purpose": "Giriş ekranı endüstriyel başlık kilidi (KASA AÇIK!)." },
+      "headline": { "displayName": "Headline (Bahnschrift)", "purpose": "Sayfa h1 başlıkları (Parça Mağazası, 3D Tezgâh, 3D Montaj Eğitimi)." },
+      "title": { "displayName": "Title (Bahnschrift)", "purpose": "Panel, çekmece, kılavuz, iş emri ve modal başlıkları." },
+      "body": { "displayName": "Body (Bahnschrift / Segoe UI)", "purpose": "Standart arayüz metinleri ve kontroller." },
+      "label": { "displayName": "Label / Mono (Cascadia Mono)", "purpose": "Teknik etiketler, TDP/PSU watt, seri numaraları, para birimi ve tabular-nums telemetri verileri." }
+    },
+    "radii": {
+      "industrial": "3px",
+      "workshop": "4px",
+      "cyber": "2px",
+      "sm": "2px"
+    },
+    "shadows": [
+      { "name": "hud-depth", "value": "0 8px 20px rgba(0, 0, 0, 0.42)", "purpose": "3D Tezgâh yüzen çekmeceleri, inceleme çipi, kılavuz ve POST teşhis katmanları." },
+      { "name": "elevated-surface", "value": "0 18px 42px rgba(0, 0, 0, 0.58)", "purpose": "Modal pencereler, UEFI BIOS ve sağ-alt bildirim (toast)." }
+    ],
+    "motion": [
+      { "name": "control-transition", "value": "0.15s ease", "purpose": "Düğme/kart durum geçişi (prefers-reduced-motion: reduce modunda kapalı)." },
+      { "name": "drawer-slide", "value": "0.20s cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "3D Tezgâh çekmece daraltma/açma (reduced-motion modunda anlık)." },
+      { "name": "camera-lerp", "value": "demand-driven lerp (stops at 0.02 threshold)", "purpose": "3D Tezgâh ve Eğitim kamera açısı geçişleri (boşta sıfır kare)." }
+    ],
+    "breakpoints": [
+      { "name": "tablet-lg", "value": "1040px" },
+      { "name": "tablet", "value": "820px" },
+      { "name": "mobile", "value": "580px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Workbench Industrial Topbar",
+      "kind": "custom",
+      "refersTo": "panel-default",
+      "description": "Eyebrow'suz tek satırlı 3D Tezgâh komut şeridi: aşama sayacı, sipariş hedefi, bağlamsal Macun (T), Güç (P), POST etiketi ve 3D Odak (H).",
+      "html": "<div class=\"wb-topbar\"><h1>3D Tezgâh</h1><span>8/8</span><button class=\"power-btn on\">Güç Açık (P)</button></div>",
+      "css": ".wb-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: var(--panel, #1d222a); border: 1px solid var(--line, #323b47); border-radius: var(--radius, 3px); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "3D Camera Preset Group",
+      "kind": "custom",
+      "refersTo": "button-subtle",
+      "description": "3D Tezgâh (Ön, İç Yakın, Arka · PSU) ve Eğitim (Genel, İç, PSU Arka, JFP1) hızlı kamera açı çubuğu.",
+      "html": "<div class=\"wb-cam-group\"><button class=\"cam-active\">Ön (R)</button><button>İç Yakın</button><button>Arka · PSU</button></div>",
+      "css": ".wb-cam-group { display: inline-flex; gap: 4px; } .wb-cam-group button { min-height: 28px; padding: 4px 8px; font: 600 11px/1 var(--mono); border-radius: var(--radius-sm, 2px); background: var(--panel-glass); border: 1px solid var(--line-strong); }"
+    },
+    {
+      "name": "Training Live Mission Briefing",
+      "kind": "custom",
+      "refersTo": "panel-default",
+      "description": "Canlı montaj durumundan aktif 1..12 aşamayı türeten, tek tık Odakla ve Kılavuz erişimi sunan eğitim görev şeridi.",
+      "html": "<div class=\"train-mission\"><span>AŞAMA 2/12</span><strong>2. Anakart Montajı & 6 Vida</strong><p>Anakart deliklerini kasa yükselticileriyle hizala</p></div>",
+      "css": ".train-mission { display: grid; gap: 4px; padding: 9px 10px; background: var(--surface, #171b21); border: 1px solid var(--accent-border, #8c621d); border-radius: var(--radius, 3px); }"
+    },
+    {
+      "name": "In-Stage POST Diagnostic Overlay",
+      "kind": "custom",
+      "refersTo": "panel-default",
+      "description": "Güç düğmesine basıldığında 3D sahne üzerinde kaydırmasız görünen, kategori etiketli ve tek tık kamera/sekme odaklı POST teşhis paneli.",
+      "html": "<div class=\"train-diag-overlay\"><h3>POST Teşhisi — 3 Eksik</h3></div>",
+      "css": ".train-diag-overlay { position: absolute; left: 10px; right: 10px; bottom: 10px; max-height: 48%; display: flex; flex-direction: column; gap: 8px; padding: 11px 13px; background: var(--panel-glass); border: 1px solid var(--warn-border); box-shadow: var(--shadow-hud); }"
+    },
+    {
+      "name": "UEFI BIOS Firmware Shell",
+      "kind": "custom",
+      "refersTo": "panel-default",
+      "description": "3 sekmeli (Sistem Özeti, Donanım & Bellek, Depolama & Hatlar) klavye navigasyonlu, gerçek TrainingState telemetrili UEFI BIOS penceresi.",
+      "html": "<div class=\"bios-screen\" role=\"dialog\"><div class=\"bios-tabs\" role=\"tablist\"></div></div>",
+      "css": ".bios-screen { width: min(100%, 820px); max-height: 92vh; background: var(--panel); border: 1px solid var(--cyan); border-radius: var(--radius); padding: 18px 20px; }"
+    },
+    {
+      "name": "UstaBench Score & Telemetry Console",
+      "kind": "custom",
+      "refersTo": "panel-default",
+      "description": "Ön kontrol / resmi test ayrımı, hedef karşılaştırma çubuğu, CPU/GPU denge çubukları, termal/PSU sınırları ve puan kırılımı içeren donanım test ekranı.",
+      "html": "<div class=\"bench-hero-grid\"><div class=\"panel bench-score-panel\"></div><div class=\"bench-telemetry-stack\"></div></div>",
+      "css": ".bench-hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; }"
+    },
+    {
+      "name": "Work Order Financial Ledger",
+      "kind": "custom",
+      "refersTo": "panel-default",
+      "description": "Aktif iş emri teslimat dosyasında müşteri ödemesi, montaj maliyeti ve tahmini net kâr/zararı yan yana sunan 3 sütunlu finans şeridi.",
+      "html": "<div class=\"order-ledger\"><div><small>Müşteri Ödemesi</small><b>23.500 ₺</b></div></div>",
+      "css": ".order-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Endüstriyel PC Servis Tezgâhı — Fiziksel Tutarlılıklı 3D Donanım ve Teşhis Simülasyonu (Faz 2C)",
+    "overview": "Faz 2C ile UEFI BIOS, UstaBench, İş Emirleri & Teslimat, Ayarlar ve ortak arayüz bileşenleri mat endüstriyel oyun tasarım sistemine tamamlandı. Faz 2A (Ana Menü, Atölye, Mağaza) ve Faz 2B (3D Tezgâh, 3D Montaj Eğitimi, donanım geometrisi ve depolama/kablo konnektör hotfix'i) bulguları korunarak tüm oyun ekranları tek bir tutarlı dile kavuşturuldu.",
+    "keyCharacteristics": [
+      "3D Tezgâh & Montaj Eğitimi (Faz 2B + Hotfix): ATX PSU arka paneli, çift kule AK620, GPU PCIe oturumu, girintili 7-pin/15-pin SATA SSD/HDD yuvaları, kalıplı fişler, açık HDD kafesi ve M.2 M-key soket gövdesi.",
+      "UEFI BIOS (Faz 2C): Okuma amaçlı 3 sekmeli firmware arayüzü, dinamik macun sıcaklığı ve canlı parça/vida/kablo doğrulaması.",
+      "UstaBench (Faz 2C): Ön kontrol/resmi sonuç ayrımı, hedef çubuğu, görünür darboğaz açıklaması ve simülasyon feragat notu.",
+      "İş Emirleri & Ayarlar (Faz 2C): Gereksinim etiketli iş emri kartları, 3 sütunlu finans defteri, 2 sütunlu 6 gruplu kaydırmasız Ayarlar ve 5 ekran boyutunda 0px taşma."
+    ],
+    "rules": [
+      {
+        "name": "The Physical Clearance & Low-Poly Instancing Rule",
+        "body": "Tüm 3D donanım ayrıntıları (fanlar, soğutucu kanatları, PSU arka ızgarası, C14 pimleri, kasa kesitleri) paylaşılan geometri havuzu ve InstancedMesh ile düşük poligonda üretilir; çevre bileşenlerle (RAM, VRM, kasa duvarı, HDD kızağı) çakışma bırakılmaz.",
+        "section": "3d-geometry"
+      },
+      {
+        "name": "The Demand-Driven 3D Render Rule",
+        "body": "3D Tezgâh ve 3D Montaj Eğitimi sahne boştayken sürekli render döngüsü çalıştırmaz; yalnızca aktif kamera geçişi, dönen fanlar veya basılı tutulan etkileşimler sırasında kare ister.",
+        "section": "performance"
+      },
+      {
+        "name": "The Progressive Assembly HUD Rule",
+        "body": "Eğitim hazırlık kontrolleri ilgili parça kartında, bekleyen vidalar en üstte, POST teşhisleri sahne üzerinde ve Kılavuz alt çubuğu daima sabit görünür biçimde sunulur.",
+        "section": "training-ux"
+      }
+    ],
+    "dos": [
+      "Do 3D Tezgâh'ta takılı parçaya tıklamayı inceleme, açık Sök düğmesini sökme olarak koruyun ve T (Macun) / P (Güç) / H (Odak) / R (Kamera) kısayollarını ayrı tutun.",
+      "Do 3D Montaj Eğitimi'nde #training URL hash senkronizasyonunu ve dahili Ses/Ayarlar erişimini koruyun.",
+      "Do tüm donanım marka adlarında Türkçe büyük harf dönüşümünden kaçınmak için doğal yazımı koruyun."
+    ],
+    "donts": [
+      "Don't bloom, ağır post-processing, gereksiz sürekli animasyon veya backdrop-filter eklemeyin.",
+      "Don't mutlak konumlu çekmecelere (.wb-drawer) align-self: start uygulayarak üst/alt hizalamayı bozmayın.",
+      "Don't 3D Tezgâh veya Eğitim başlıklarının üzerine dekoratif eyebrow/kicker eklemeyin."
+    ]
+  }
+}

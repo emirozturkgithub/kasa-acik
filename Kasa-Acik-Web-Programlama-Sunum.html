@@ -1,0 +1,1508 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kasa Açık! — Web Programlama Full-Stack Dönüşüm Sunumu</title>
+  <style>
+    :root {
+      --bg: #09131f;
+      --bg-elev: #0f1e30;
+      --card: #13253a;
+      --card-2: #102033;
+      --line: #27415c;
+      --text: #edf4fc;
+      --muted: #9bb4cc;
+      --cyan: #53ebdc;
+      --good: #5ef0b4;
+      --amber: #ffd166;
+      --blue: #7ab8ff;
+      --coral: #ff7b72;
+      --purple: #c49eff;
+      --mono: "Cascadia Code", "Fira Code", Consolas, monospace;
+      --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 20% 10%, #162e47 0%, #09131f 55%, #060d16 100%);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* ================= TOP / BOTTOM CHROME ================= */
+    .deck-shell {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      position: relative;
+    }
+
+    .stage-wrap {
+      display: grid;
+      place-items: center;
+      padding: 18px 24px 10px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .slide-stage {
+      width: min(1280px, calc(100vw - 48px), calc((100vh - 88px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+      position: relative;
+      border-radius: 16px;
+      background: linear-gradient(155deg, #102236 0%, #0b1726 60%, #08121e 100%);
+      border: 1px solid #2b4764;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    /* Subtle circuit grid background */
+    .slide-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(83, 235, 220, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(83, 235, 220, 0.035) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 34px 44px 28px;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 1;
+      animation: fadeSlide 0.28s ease;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= CONTROLS BAR ================= */
+    .controls {
+      height: 54px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(8, 17, 29, 0.88);
+      border-top: 1px solid #1e354d;
+      backdrop-filter: blur(8px);
+      z-index: 20;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      background: #132539;
+      color: var(--text);
+      border: 1px solid #2d4a66;
+      border-radius: 8px;
+      padding: 7px 13px;
+      font: 600 13px var(--sans);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: #193552;
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.accent {
+      background: #123b42;
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .progress-wrap {
+      flex: 1;
+      max-width: 420px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      background: #172b40;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--good));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .counter {
+      font: 700 13px var(--mono);
+      color: var(--cyan);
+      min-width: 62px;
+      text-align: center;
+    }
+
+    .kbd-hint {
+      font: 500 11px var(--mono);
+      color: var(--muted);
+    }
+
+    /* ================= SLIDE TYPOGRAPHY & COMPONENTS ================= */
+    .slide-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid rgba(83, 235, 220, 0.22);
+      padding-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .eyebrow {
+      font: 700 11px var(--mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      font-size: clamp(28px, 3.2vw, 44px);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-size: clamp(20px, 2.0vw, 27px);
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+    }
+
+    h3 {
+      font-size: clamp(13px, 1.15vw, 16px);
+      margin-bottom: 6px;
+      color: #ffffff;
+    }
+
+    p, li {
+      font-size: clamp(11.5px, 1.02vw, 14px);
+      line-height: 1.48;
+      color: #cde0f2;
+    }
+
+    .badge-num {
+      font: 700 12px var(--mono);
+      color: #082328;
+      background: var(--cyan);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font: 700 11.5px var(--mono);
+      background: #122d40;
+      border: 1px solid #2f5b75;
+      color: var(--cyan);
+    }
+
+    .pill.amber { background: #332713; border-color: #8c6925; color: var(--amber); }
+    .pill.good { background: #10362b; border-color: #2c7a62; color: var(--good); }
+    .pill.blue { background: #152a4a; border-color: #3a65a6; color: var(--blue); }
+    .pill.purple { background: #261d40; border-color: #63499e; color: var(--purple); }
+    .pill.coral { background: #3b1d20; border-color: #91444a; color: var(--coral); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .grid-2-wide {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .card {
+      background: rgba(18, 35, 55, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 15px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .card.cyan { border-color: rgba(83, 235, 220, 0.5); background: linear-gradient(180deg, rgba(18, 56, 66, 0.55), rgba(14, 30, 48, 0.9)); }
+    .card.amber { border-color: rgba(255, 209, 102, 0.45); background: linear-gradient(180deg, rgba(58, 44, 20, 0.4), rgba(14, 30, 48, 0.9)); }
+    .card.good { border-color: rgba(94, 240, 180, 0.45); background: linear-gradient(180deg, rgba(16, 56, 44, 0.45), rgba(14, 30, 48, 0.9)); }
+    .card.blue { border-color: rgba(122, 184, 255, 0.45); background: linear-gradient(180deg, rgba(22, 46, 82, 0.45), rgba(14, 30, 48, 0.9)); }
+    .card.purple { border-color: rgba(196, 158, 255, 0.45); background: linear-gradient(180deg, rgba(44, 32, 74, 0.45), rgba(14, 30, 48, 0.9)); }
+    .card.coral { border-color: rgba(255, 123, 114, 0.45); background: linear-gradient(180deg, rgba(64, 28, 32, 0.45), rgba(14, 30, 48, 0.9)); }
+
+    ul.clean {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    ul.clean li {
+      position: relative;
+      padding-left: 16px;
+    }
+
+    ul.clean li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: rgba(8, 18, 30, 0.85);
+      border: 1px solid #26425e;
+      color: var(--cyan);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    pre.code-block {
+      background: #08121e;
+      border: 1px solid #243f5a;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: clamp(10px, 0.88vw, 12px);
+      line-height: 1.45;
+      color: #dcebf9;
+      overflow: auto;
+      flex: 1;
+      user-select: text;
+    }
+
+    .kw { color: #c49eff; font-weight: 600; }
+    .fn { color: #7ab8ff; }
+    .str { color: #5ef0b4; }
+    .cm { color: #6c89a6; font-style: italic; }
+    .num { color: #ffd166; }
+    .var { color: #53ebdc; }
+
+    /* Tables */
+    table.spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: clamp(10.5px, 0.92vw, 12.8px);
+    }
+
+    table.spec-table th {
+      text-align: left;
+      padding: 8px 10px;
+      background: #102438;
+      color: var(--cyan);
+      font-family: var(--mono);
+      font-size: 0.9em;
+      border-bottom: 2px solid #2b4d6d;
+    }
+
+    table.spec-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #1e354d;
+      color: #d6e6f5;
+      vertical-align: top;
+    }
+
+    table.spec-table tr:nth-child(even) td {
+      background: rgba(12, 26, 42, 0.45);
+    }
+
+    .method {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font: 700 10.5px var(--mono);
+    }
+    .method.get { background: #143d32; color: var(--good); }
+    .method.post { background: #3b2d14; color: var(--amber); }
+
+    /* Cover Slide Specific */
+    .cover-layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .cover-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .cover-meta {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid #26425d;
+      display: flex;
+      gap: 24px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .cover-meta b {
+      display: block;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .cover-art {
+      background: radial-gradient(circle at center, rgba(83, 235, 220, 0.14), rgba(10, 22, 36, 0.9) 72%);
+      border: 1px solid #2c4c6b;
+      border-radius: 16px;
+      padding: 18px;
+      display: grid;
+      place-items: center;
+    }
+
+    .svg-box {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .callout {
+      padding: 10px 14px;
+      border-radius: 9px;
+      background: rgba(18, 52, 62, 0.55);
+      border-left: 4px solid var(--cyan);
+      font-size: clamp(11px, 0.95vw, 13px);
+      color: #dff7f4;
+      flex-shrink: 0;
+    }
+
+    .callout.amber {
+      background: rgba(58, 43, 18, 0.5);
+      border-left-color: var(--amber);
+      color: #fff2d1;
+    }
+
+    /* Flow steps */
+    .flow-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .flow-step {
+      background: #102235;
+      border: 1px solid #2a4866;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+
+    .step-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font: 700 12px var(--mono);
+      background: var(--cyan);
+      color: #072227;
+    }
+
+    /* Overview Grid Modal */
+    .overview-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 11, 19, 0.94);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      padding: 24px 32px;
+      gap: 18px;
+      overflow: auto;
+    }
+
+    .overview-overlay.open {
+      display: flex;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .thumb-card {
+      background: #112236;
+      border: 1px solid #2a4663;
+      border-radius: 10px;
+      padding: 14px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .thumb-card:hover,
+    .thumb-card.current {
+      border-color: var(--cyan);
+      background: #153147;
+      transform: translateY(-2px);
+    }
+
+    .thumb-card small {
+      display: block;
+      font: 700 11px var(--mono);
+      color: var(--cyan);
+      margin-bottom: 5px;
+    }
+
+    .thumb-card b {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .thumb-card span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ================= PRINT / PDF EXPORT ================= */
+    @page {
+      size: 16in 9in landscape;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        overflow: visible !important;
+        height: auto !important;
+        background: #09131f !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .controls, .overview-overlay {
+        display: none !important;
+      }
+      .deck-shell, .stage-wrap {
+        display: block !important;
+        padding: 0 !important;
+        height: auto !important;
+      }
+      .slide-stage {
+        width: 100% !important;
+        aspect-ratio: auto !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 16in;
+        height: 9in;
+        page-break-after: always;
+        break-after: page;
+        background: linear-gradient(155deg, #102236 0%, #0b1726 60%, #08121e 100%) !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-shell">
+    <main class="stage-wrap">
+      <div class="slide-stage" id="stage">
+
+        <!-- ==================== SLIDE 1: COVER ==================== -->
+        <section class="slide active" data-title="Kapak: Kasa Açık! Full-Stack Dönüşüm">
+          <div class="cover-layout">
+            <div>
+              <div class="eyebrow">WEB PROGRAMLAMA DERS PROJESİ · MİMARİ SUNUM</div>
+              <h1>Kasa Açık! <span style="color: var(--cyan);">Full-Stack</span> Dönüşüm Planı</h1>
+              <p style="margin-top: 14px; font-size: clamp(14px, 1.3vw, 17px); color: #bed5eb;">
+                Tarayıcı tabanlı 3D Bilgisayar Toplama &amp; Montaj Eğitimi oyununu
+                <b>XAMPP</b>, <b>Navicat (MySQL)</b>, <b>PHP</b>, <b>jQuery AJAX</b> ve <b>FileZilla</b>
+                kullanarak veritabanı destekli dinamik bir web uygulamasına dönüştürme rehberi.
+              </p>
+
+              <div class="cover-badges">
+                <span class="pill amber">XAMPP · Apache + MySQL</span>
+                <span class="pill purple">Navicat · ER &amp; SQL</span>
+                <span class="pill blue">PHP 8 · PDO JSON API</span>
+                <span class="pill">jQuery · $.ajax()</span>
+                <span class="pill good">FileZilla · FTP / SFTP</span>
+              </div>
+
+              <div class="cover-meta">
+                <div>
+                  <small>Mevcut Proje</small>
+                  <b>Kasa Açık! v2.0 (3D + Eğitim)</b>
+                </div>
+                <div>
+                  <small>Hedef Mimari</small>
+                  <b>İstemci–Sunucu (3-Katmanlı)</b>
+                </div>
+                <div>
+                  <small>Sunum Kapsamı</small>
+                  <b>12 Slayt · Kod + Şema + Yayın</b>
+                </div>
+              </div>
+            </div>
+
+            <div class="cover-art">
+              <svg viewBox="0 0 340 310" class="svg-box" aria-hidden="true">
+                <!-- Client Box -->
+                <rect x="35" y="16" width="270" height="62" rx="10" fill="#123640" stroke="#53ebdc" stroke-width="2" />
+                <text x="170" y="40" text-anchor="middle" fill="#53ebdc" font-size="13" font-weight="bold" font-family="monospace">FRONTEND (Tarayıcı)</text>
+                <text x="170" y="60" text-anchor="middle" fill="#dcebf9" font-size="11">Kasa Açık! 3D + jQuery AJAX ($.ajax)</text>
+
+                <!-- Arrows 1 -->
+                <line x1="140" y1="78" x2="140" y2="114" stroke="#53ebdc" stroke-width="2.5" />
+                <polygon points="134,108 140,118 146,108" fill="#53ebdc" />
+                <line x1="200" y1="118" x2="200" y2="82" stroke="#5ef0b4" stroke-width="2.5" />
+                <polygon points="194,88 200,78 206,88" fill="#5ef0b4" />
+                <text x="86" y="102" fill="#9bb4cc" font-size="10" font-family="monospace">JSON İstek</text>
+                <text x="212" y="102" fill="#5ef0b4" font-size="10" font-family="monospace">JSON Yanıt</text>
+
+                <!-- Server Box -->
+                <rect x="35" y="118" width="270" height="66" rx="10" fill="#172a47" stroke="#7ab8ff" stroke-width="2" />
+                <text x="170" y="143" text-anchor="middle" fill="#7ab8ff" font-size="13" font-weight="bold" font-family="monospace">BACKEND (XAMPP · Apache + PHP)</text>
+                <text x="170" y="164" text-anchor="middle" fill="#dcebf9" font-size="11">PDO API · Session Auth · Skor Doğrulama</text>
+
+                <!-- Arrows 2 -->
+                <line x1="170" y1="184" x2="170" y2="218" stroke="#c49eff" stroke-width="2.5" />
+                <polygon points="164,212 170,222 176,212" fill="#c49eff" />
+                <text x="182" y="206" fill="#c49eff" font-size="10" font-family="monospace">PDO SQL</text>
+
+                <!-- DB Box -->
+                <rect x="35" y="222" width="175" height="64" rx="10" fill="#251d3f" stroke="#c49eff" stroke-width="2" />
+                <text x="122" y="247" text-anchor="middle" fill="#c49eff" font-size="12" font-weight="bold" font-family="monospace">MySQL (Navicat)</text>
+                <text x="122" y="267" text-anchor="middle" fill="#dcebf9" font-size="10.5">6 İlişkisel Tablo</text>
+
+                <!-- FileZilla Box -->
+                <rect x="220" y="222" width="85" height="64" rx="10" fill="#11362a" stroke="#5ef0b4" stroke-width="2" />
+                <text x="262" y="247" text-anchor="middle" fill="#5ef0b4" font-size="11.5" font-weight="bold" font-family="monospace">FileZilla</text>
+                <text x="262" y="266" text-anchor="middle" fill="#dcebf9" font-size="10">FTP Yayın</text>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 2: BEFORE vs AFTER ==================== -->
+        <section class="slide" data-title="Mevcut Durum vs. Hedef Full-Stack Mimari">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">MİMARİ KARŞILAŞTIRMA</div>
+              <h2>Mevcut İstemci Yapısı vs. Hedef Full-Stack Mimari</h2>
+            </div>
+            <span class="badge-num">02 / 12</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card coral">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3>Mevcut Durum (Sadece Frontend)</h3>
+                <span class="pill coral">localStorage</span>
+              </div>
+              <ul class="clean">
+                <li>Tüm oyun verileri tarayıcı belleğinde saklanır: <code>kasa-acik.game.v2</code>, <code>kasa-acik.sandbox.v2</code> ve <code>kasa-acik.training.v1</code>.</li>
+                <li>Donanım kataloğu <code>src/catalog.ts</code> dosyasında statik olarak gömülüdür; yeni parça eklemek için kod derlemek gerekir.</li>
+                <li>Kullanıcı hesabı yoktur; başka bilgisayardan açıldığında kayıtlar ve 3D eğitim ilerlemesi gelmez.</li>
+                <li>Skor, benchmark ve 3D montaj süreleri diğer öğrencilerle karşılaştırılamaz (Liderlik Tablosu yok).</li>
+                <li>İstemci tarafında veri manipülasyonu (tarayıcı konsolundan para/skor değiştirme) engellenemez.</li>
+              </ul>
+            </div>
+
+            <div class="card good">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3>Hedef Durum (Full-Stack Web Projesi)</h3>
+                <span class="pill good">PHP + MySQL + AJAX</span>
+              </div>
+              <ul class="clean">
+                <li><b>Kullanıcı Sistemi:</b> PHP <code>$_SESSION</code> + <code>password_hash()</code> ile güvenli kayıt/giriş; her öğrencinin kendi atölyesi.</li>
+                <li><b>Bulut Kayıt:</b> Kariyer, Sandbox ve 3D Montaj Eğitimi (21 vida, 15 kablo, macun) <b>MySQL</b> veritabanında tutulur.</li>
+                <li><b>Dinamik Mağaza + Admin:</b> Parçalar, fiyatlar ve stoklar <code>parts_catalog</code> tablosundan <b>jQuery AJAX</b> ile çekilir.</li>
+                <li><b>Canlı Liderlik Tablosu:</b> En yüksek Çift Kanal RAM + Benchmark skoru ve en hızlı 3D montaj süreleri listelenir.</li>
+                <li><b>Sunucu Doğrulaması:</b> Parça uyumluluğu (AM4/LGA1700, DDR4/DDR5, PSU Watt) PHP tarafında yeniden doğrulanır.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout">
+            <b>Kritik Avantaj:</b> 3D Three.js sahnesi ve oyun motoru (<code>Workbench</code>, <code>TrainingScene</code>) aynen korunur; yalnızca veri okuma/yazma katmanı (<code>storage.ts</code>, <code>trainingStorage.ts</code>, <code>catalog.ts</code>) <b>jQuery AJAX → PHP → MySQL</b> hattına bağlanır!
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 3: TECH MAP ==================== -->
+        <section class="slide" data-title="Teknoloji Haritası: Hangi Araç Nerede?">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">TEKNOLOJİ YIĞINI</div>
+              <h2>5 Temel Teknoloji Projede Tam Olarak Nerede Kullanılır?</h2>
+            </div>
+            <span class="badge-num">03 / 12</span>
+          </div>
+
+          <div class="grid-5">
+            <div class="card amber">
+              <span class="pill amber">1 · XAMPP</span>
+              <h3>Yerel Sunucu</h3>
+              <p>Bilgisayarda <b>Apache</b> web sunucusu, <b>PHP</b> yorumlayıcısı ve <b>MySQL/MariaDB</b> servisini tek panelden çalıştırır.</p>
+              <ul class="clean" style="margin-top:auto;">
+                <li><code>htdocs/kasa-acik/</code></li>
+                <li><code>http://localhost/</code></li>
+                <li>Port 80 &amp; 3306</li>
+              </ul>
+            </div>
+
+            <div class="card purple">
+              <span class="pill purple">2 · Navicat</span>
+              <h3>Veritabanı Yönetimi</h3>
+              <p>MySQL tablolarını görsel olarak tasarlar, <b>ER Diyagramı</b> çizer, test verisi girer ve SQL yedeği alır.</p>
+              <ul class="clean" style="margin-top:auto;">
+                <li>6 ilişkisel tablo</li>
+                <li>Foreign Key bağları</li>
+                <li>Dump SQL Export</li>
+              </ul>
+            </div>
+
+            <div class="card blue">
+              <span class="pill blue">3 · PHP (PDO)</span>
+              <h3>Backend API</h3>
+              <p>Tarayıcıdan gelen istekleri alır, oturumu kontrol eder, SQL sorgularını güvenli şekilde çalıştırıp <b>JSON</b> döner.</p>
+              <ul class="clean" style="margin-top:auto;">
+                <li>Auth &amp; Session</li>
+                <li>CRUD İşlemleri</li>
+                <li>Skor Doğrulama</li>
+              </ul>
+            </div>
+
+            <div class="card cyan">
+              <span class="pill">4 · jQuery AJAX</span>
+              <h3>Asenkron İletişim</h3>
+              <p>3D sahneyi yenilemeden (<b>sayfa yenilemesi olmadan</b>) arka planda PHP API ile JSON alışverişi yapar.</p>
+              <ul class="clean" style="margin-top:auto;">
+                <li><code>$.ajax()</code> kayıt</li>
+                <li>Canlı mağaza filtresi</li>
+                <li>Anlık skor tablosu</li>
+              </ul>
+            </div>
+
+            <div class="card good">
+              <span class="pill good">5 · FileZilla</span>
+              <h3>Canlıya Yayın</h3>
+              <p>Geliştirilen HTML/JS/CSS ve PHP API dosyalarını <b>FTP/SFTP</b> ile okul veya hosting sunucusuna yükler.</p>
+              <ul class="clean" style="margin-top:auto;">
+                <li><code>public_html/</code></li>
+                <li>CHMOD izinleri</li>
+                <li>Canlı prod yayını</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout amber">
+            <b>Ders Sunumu İpucu:</b> Hocaya anlatırken her teknolojiyi soyut değil, doğrudan <i>"Kasa Açık!'taki 21 vida kaydı PHP'ye AJAX ile gidip Navicat'ta açtığımız MySQL tablosuna yazılıyor"</i> şeklinde somut örnekle bağlayın.
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 4: XAMPP & FOLDER STRUCTURE ==================== -->
+        <section class="slide" data-title="1. Adım: XAMPP Kurulumu ve Klasör Mimarisi">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">ADIM 1 · YEREL GELİŞTİRME ORTAMI</div>
+              <h2>XAMPP Kurulumu ve <code>htdocs</code> Proje Klasör Yapısı</h2>
+            </div>
+            <span class="badge-num">04 / 12</span>
+          </div>
+
+          <div class="grid-2-wide">
+            <div class="card">
+              <h3><code>C:\xampp\htdocs\kasa-acik\</code> Dosya Ağacı</h3>
+              <pre class="code-block"><span class="var">C:\xampp\htdocs\kasa-acik\</span>
+├── <span class="str">index.html</span>             <span class="cm"># Oyun + Giriş/Liderlik arayüzü</span>
+├── <span class="var">assets/</span>                <span class="cm"># Vite build (3D oyun JS/CSS/GIF)</span>
+├── <span class="var">js/</span>
+│   ├── <span class="str">jquery-3.7.1.min.js</span> <span class="cm"># jQuery kütüphanesi</span>
+│   ├── <span class="str">api-client.js</span>       <span class="cm"># Tüm $.ajax() istekleri tek yerde</span>
+│   └── <span class="str">leaderboard-ui.js</span>   <span class="cm"># Canlı skor &amp; mağaza DOM güncelleme</span>
+├── <span class="var">api/</span>                   <span class="cm"># PHP Backend REST / JSON uç noktaları</span>
+│   ├── <span class="str">config.php</span>          <span class="cm"># PDO MySQL bağlantısı + Session</span>
+│   ├── <span class="str">auth.php</span>            <span class="cm"># Kayıt / Giriş / Çıkış</span>
+│   ├── <span class="str">parts.php</span>           <span class="cm"># Parça listeleme &amp; arama (GET)</span>
+│   ├── <span class="str">save_game.php</span>       <span class="cm"># Kariyer &amp; Sandbox kayıt (GET/POST)</span>
+│   ├── <span class="str">save_training.php</span>   <span class="cm"># 3D Eğitim ilerleme (GET/POST)</span>
+│   ├── <span class="str">submit_build.php</span>    <span class="cm"># Sistem doğrulama &amp; satış kaydı</span>
+│   ├── <span class="str">leaderboard.php</span>     <span class="cm"># Top 20 skor &amp; en hızlı montaj</span>
+│   └── <span class="str">admin_parts.php</span>     <span class="cm"># Yönetici CRUD (Ekle/Güncelle/Sil)</span>
+└── <span class="var">sql/</span>
+    └── <span class="str">kasa_acik_db.sql</span>    <span class="cm"># Navicat'tan alınan SQL şema yedeği</span></pre>
+            </div>
+
+            <div class="card amber">
+              <h3>XAMPP Çalıştırma Adımları</h3>
+              <ul class="clean">
+                <li><b>1. Servisleri Başlat:</b> XAMPP Control Panel'den <code>Apache</code> ve <code>MySQL</code> modüllerine <b>Start</b> ver (yeşil durum ışığı).</li>
+                <li><b>2. Port Kontrolü:</b> Apache varsayılan <code>80</code>, MySQL <code>3306</code> portunda dinler. Çakışma olursa Apache <code>8080</code> yapılabilir.</li>
+                <li><b>3. Ön Yüzü Aktar:</b> Mevcut projede <code>npm run build</code> çıktısı olan <code>dist/</code> içeriği <code>htdocs/kasa-acik/</code> altına kopyalanır.</li>
+                <li><b>4. Tarayıcı Testi:</b> <code>http://localhost/kasa-acik/</code> adresinden oyun ve PHP API aynı origin (CORS sorunu olmadan!) altında çalışır.</li>
+                <li><b>5. Hata Ayıklama:</b> PHP hataları için <code>C:\xampp\apache\logs\error.log</code> ve tarayıcı F12 → <b>Network (XHR)</b> sekmesi izlenir.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 5: NAVICAT ER DIAGRAM ==================== -->
+        <section class="slide" data-title="2. Adım: Navicat ile Veritabanı & ER Diyagramı">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">ADIM 2 · VERİTABANI TASARIMI (NAVİCAT)</div>
+              <h2>Navicat ile İlişkisel Veritabanı Şeması (ER Diyagramı)</h2>
+            </div>
+            <span class="badge-num">05 / 12</span>
+          </div>
+
+          <div class="card" style="padding: 12px 16px; flex: 1;">
+            <svg viewBox="0 0 1120 390" class="svg-box" style="height: 100%;" aria-hidden="true">
+              <!-- Connections -->
+              <path d="M250 140 L370 72" stroke="#53ebdc" stroke-width="2" fill="none" />
+              <path d="M250 175 L370 195" stroke="#c49eff" stroke-width="2" fill="none" />
+              <path d="M250 215 L370 315" stroke="#5ef0b4" stroke-width="2" fill="none" />
+              <path d="M250 110 L765 72" stroke="#7ab8ff" stroke-width="1.6" stroke-dasharray="5 4" fill="none" />
+              <path d="M685 315 L765 255" stroke="#ffd166" stroke-width="2" fill="none" />
+
+              <!-- Table 1: users -->
+              <rect x="20" y="90" width="230" height="175" rx="8" fill="#10253a" stroke="#53ebdc" stroke-width="2" />
+              <rect x="20" y="90" width="230" height="30" rx="8" fill="#164652" />
+              <text x="135" y="110" text-anchor="middle" fill="#53ebdc" font-size="13" font-weight="bold" font-family="monospace">users (Kullanıcılar)</text>
+              <text x="34" y="142" fill="#ffd166" font-size="11.5" font-family="monospace">PK  id (INT AI)</text>
+              <text x="34" y="164" fill="#dcebf9" font-size="11.5" font-family="monospace">    username (VARCHAR 50)</text>
+              <text x="34" y="186" fill="#dcebf9" font-size="11.5" font-family="monospace">    email (VARCHAR 120)</text>
+              <text x="34" y="208" fill="#dcebf9" font-size="11.5" font-family="monospace">    password_hash (VARCHAR)</text>
+              <text x="34" y="230" fill="#9bb4cc" font-size="11.5" font-family="monospace">    role ('player'|'admin')</text>
+              <text x="34" y="252" fill="#9bb4cc" font-size="11.5" font-family="monospace">    created_at (DATETIME)</text>
+
+              <!-- Table 2: career_saves -->
+              <rect x="370" y="14" width="315" height="118" rx="8" fill="#10253a" stroke="#53ebdc" stroke-width="1.8" />
+              <rect x="370" y="14" width="315" height="28" rx="8" fill="#153c49" />
+              <text x="527" y="33" text-anchor="middle" fill="#53ebdc" font-size="12.5" font-weight="bold" font-family="monospace">career_saves (storage.ts → DB)</text>
+              <text x="384" y="60" fill="#ffd166" font-size="11" font-family="monospace">PK id  |  FK user_id → users.id</text>
+              <text x="384" y="80" fill="#dcebf9" font-size="11" font-family="monospace">mode ('career'|'sandbox'), money, rep</text>
+              <text x="384" y="100" fill="#dcebf9" font-size="11" font-family="monospace">build_json (JSON), inventory_json (JSON)</text>
+              <text x="384" y="120" fill="#9bb4cc" font-size="11" font-family="monospace">updated_at (TIMESTAMP)</text>
+
+              <!-- Table 3: training_progress -->
+              <rect x="370" y="144" width="315" height="116" rx="8" fill="#1d1833" stroke="#c49eff" stroke-width="1.8" />
+              <rect x="370" y="144" width="315" height="28" rx="8" fill="#322557" />
+              <text x="527" y="163" text-anchor="middle" fill="#c49eff" font-size="12.5" font-weight="bold" font-family="monospace">training_progress (3D Eğitim)</text>
+              <text x="384" y="190" fill="#ffd166" font-size="11" font-family="monospace">PK id  |  FK user_id → users.id</text>
+              <text x="384" y="210" fill="#dcebf9" font-size="11" font-family="monospace">screws_json (21 vida), cables_json (15)</text>
+              <text x="384" y="230" fill="#dcebf9" font-size="11" font-family="monospace">paste_amount, completed (TINYINT)</text>
+              <text x="384" y="250" fill="#9bb4cc" font-size="11" font-family="monospace">best_duration_sec (INT)</text>
+
+              <!-- Table 4: completed_builds -->
+              <rect x="370" y="272" width="315" height="106" rx="8" fill="#0f2b25" stroke="#5ef0b4" stroke-width="1.8" />
+              <rect x="370" y="272" width="315" height="28" rx="8" fill="#174c3d" />
+              <text x="527" y="291" text-anchor="middle" fill="#5ef0b4" font-size="12.5" font-weight="bold" font-family="monospace">completed_builds (Skor / Satış)</text>
+              <text x="384" y="318" fill="#ffd166" font-size="11" font-family="monospace">PK id  |  FK user_id → users.id</text>
+              <text x="384" y="338" fill="#dcebf9" font-size="11" font-family="monospace">benchmark_score, ram_mode ('Dual'/'Quad')</text>
+              <text x="384" y="358" fill="#dcebf9" font-size="11" font-family="monospace">profit, total_tdp, created_at</text>
+
+              <!-- Table 5: user_settings -->
+              <rect x="765" y="14" width="330" height="108" rx="8" fill="#12243c" stroke="#7ab8ff" stroke-width="1.8" />
+              <rect x="765" y="14" width="330" height="28" rx="8" fill="#1e3c66" />
+              <text x="930" y="33" text-anchor="middle" fill="#7ab8ff" font-size="12.5" font-weight="bold" font-family="monospace">user_settings (Ayarlar)</text>
+              <text x="779" y="60" fill="#ffd166" font-size="11" font-family="monospace">PK/FK user_id → users.id (1:1)</text>
+              <text x="779" y="80" fill="#dcebf9" font-size="11" font-family="monospace">sound_enabled, volume, fan_animations</text>
+              <text x="779" y="100" fill="#dcebf9" font-size="11" font-family="monospace">high_dpr, show_hints</text>
+
+              <!-- Table 6: parts_catalog -->
+              <rect x="765" y="160" width="330" height="175" rx="8" fill="#2b2111" stroke="#ffd166" stroke-width="1.8" />
+              <rect x="765" y="160" width="330" height="28" rx="8" fill="#4f3b18" />
+              <text x="930" y="179" text-anchor="middle" fill="#ffd166" font-size="12.5" font-weight="bold" font-family="monospace">parts_catalog (catalog.ts → DB)</text>
+              <text x="779" y="206" fill="#ffd166" font-size="11" font-family="monospace">PK id (VARCHAR 40, ör: 'r5-5600')</text>
+              <text x="779" y="226" fill="#dcebf9" font-size="11" font-family="monospace">name, slot ('cpu'|'board'|'ram'|'gpu'...)</text>
+              <text x="779" y="246" fill="#dcebf9" font-size="11" font-family="monospace">socket ('AM4'|'LGA1700'), ddr ('DDR4'|5)</text>
+              <text x="779" y="266" fill="#dcebf9" font-size="11" font-family="monospace">price (INT), tdp_watt (INT), score (INT)</text>
+              <text x="779" y="286" fill="#dcebf9" font-size="11" font-family="monospace">stock_qty (INT), is_active (TINYINT)</text>
+              <text x="779" y="314" fill="#ffd166" font-size="10.5" font-family="monospace">Navicat ile dinamik fiyat/stok yönetimi</text>
+            </svg>
+          </div>
+
+          <div class="callout">
+            <b>Navicat Kullanım Noktaları:</b> Connection (<code>localhost:3306</code>, root) → <b>Model (ER Designer)</b> ile diyagram üretimi → <b>Table Designer</b> ile Foreign Key tanımlama → <b>Dump SQL File</b> ile FileZilla/sunucu aktarım dosyası alma.
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 6: NAVICAT SQL ==================== -->
+        <section class="slide" data-title="Navicat SQL: Tablo Oluşturma ve Liderlik Sorgusu">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">ADIM 2 · SQL UYGULAMA</div>
+              <h2>Navicat Query Penceresinde Örnek SQL Şeması &amp; Sorgusu</h2>
+            </div>
+            <span class="badge-num">06 / 12</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card purple">
+              <h3>1. Veritabanı ve Tablo Oluşturma (DDL)</h3>
+              <pre class="code-block"><span class="kw">CREATE DATABASE IF NOT EXISTS</span> kasa_acik_db
+  <span class="kw">CHARACTER SET</span> utf8mb4
+  <span class="kw">COLLATE</span> utf8mb4_turkish_ci;
+<span class="kw">USE</span> kasa_acik_db;
+
+<span class="kw">CREATE TABLE</span> <span class="var">users</span> (
+  id <span class="kw">INT AUTO_INCREMENT PRIMARY KEY</span>,
+  username <span class="kw">VARCHAR</span>(<span class="num">50</span>) <span class="kw">NOT NULL UNIQUE</span>,
+  email <span class="kw">VARCHAR</span>(<span class="num">120</span>) <span class="kw">NOT NULL UNIQUE</span>,
+  password_hash <span class="kw">VARCHAR</span>(<span class="num">255</span>) <span class="kw">NOT NULL</span>,
+  role <span class="kw">ENUM</span>(<span class="str">'player'</span>,<span class="str">'admin'</span>) <span class="kw">DEFAULT</span> <span class="str">'player'</span>,
+  created_at <span class="kw">TIMESTAMP DEFAULT CURRENT_TIMESTAMP</span>
+);
+
+<span class="kw">CREATE TABLE</span> <span class="var">training_progress</span> (
+  user_id <span class="kw">INT PRIMARY KEY</span>,
+  state_json <span class="kw">JSON NOT NULL</span>,
+  screws_done <span class="kw">TINYINT UNSIGNED DEFAULT</span> <span class="num">0</span>,
+  cables_done <span class="kw">TINYINT UNSIGNED DEFAULT</span> <span class="num">0</span>,
+  completed <span class="kw">TINYINT</span>(<span class="num">1</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+  best_seconds <span class="kw">INT UNSIGNED NULL</span>,
+  updated_at <span class="kw">TIMESTAMP DEFAULT CURRENT_TIMESTAMP</span>
+    <span class="kw">ON UPDATE CURRENT_TIMESTAMP</span>,
+  <span class="kw">FOREIGN KEY</span> (user_id) <span class="kw">REFERENCES</span> users(id)
+    <span class="kw">ON DELETE CASCADE</span>
+);</pre>
+            </div>
+
+            <div class="card cyan">
+              <h3>2. Liderlik Tablosu Sorgusu (JOIN + Sıralama)</h3>
+              <pre class="code-block"><span class="cm">-- En yüksek Benchmark + Çift/Dört Kanal RAM Liderleri</span>
+<span class="kw">SELECT</span>
+  u.username,
+  <span class="fn">MAX</span>(b.benchmark_score) <span class="kw">AS</span> best_score,
+  <span class="fn">SUM</span>(b.profit)          <span class="kw">AS</span> total_profit,
+  <span class="fn">COUNT</span>(b.id)            <span class="kw">AS</span> sold_pcs,
+  t.completed            <span class="kw">AS</span> training_ok,
+  t.best_seconds         <span class="kw">AS</span> fastest_build
+<span class="kw">FROM</span> <span class="var">users</span> u
+<span class="kw">LEFT JOIN</span> <span class="var">completed_builds</span> b
+  <span class="kw">ON</span> b.user_id = u.id
+<span class="kw">LEFT JOIN</span> <span class="var">training_progress</span> t
+  <span class="kw">ON</span> t.user_id = u.id
+<span class="kw">GROUP BY</span> u.id
+<span class="kw">ORDER BY</span> best_score <span class="kw">DESC</span>, fastest_build <span class="kw">ASC</span>
+<span class="kw">LIMIT</span> <span class="num">20</span>;</pre>
+              <div class="callout" style="margin-top:4px;">
+                <b>Neden <code>JSON</code> + İlişkisel Sütunlar?</b> 21 vida ve 15 kablo detayı <code>state_json</code> içinde esnek saklanırken; <code>screws_done</code>, <code>completed</code> ve <code>benchmark_score</code> normal sütunlarda tutularak hızlı SQL sıralaması sağlanır.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 7: PHP API ENDPOINTS ==================== -->
+        <section class="slide" data-title="3. Adım: PHP Backend & REST/JSON API Uç Noktaları">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">ADIM 3 · PHP BACKEND MİMARİSİ</div>
+              <h2>PHP JSON API Uç Noktaları ve Oyundaki Karşılıkları</h2>
+            </div>
+            <span class="badge-num">07 / 12</span>
+          </div>
+
+          <div class="card" style="flex:1; padding: 12px 14px;">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th style="width:90px;">Metot</th>
+                  <th style="width:225px;">PHP Endpoint</th>
+                  <th>Sunucu İşlevi (CRUD + İş Mantığı)</th>
+                  <th style="width:230px;">Mevcut Oyundaki Yeri</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="method post">POST</span></td>
+                  <td><code>/api/auth.php</code></td>
+                  <td>Kullanıcı kayıt (<code>password_hash</code>), giriş (<code>password_verify</code>) ve <code>$_SESSION</code> yönetimi</td>
+                  <td>Yeni Giriş / Profil Modalı</td>
+                </tr>
+                <tr>
+                  <td><span class="method get">GET</span></td>
+                  <td><code>/api/parts.php</code></td>
+                  <td>Slot, soket (AM4/LGA1700), DDR4/5 ve arama kelimesine göre parça listesi döner</td>
+                  <td><code>src/catalog.ts</code> + Mağaza</td>
+                </tr>
+                <tr>
+                  <td><span class="method get">GET</span> <span class="method post">POST</span></td>
+                  <td><code>/api/save_game.php</code></td>
+                  <td>Kariyer &amp; Sandbox ilerlemesini (para, itibar, kasa, envanter) buluta kaydeder / yükler</td>
+                  <td><code>src/storage.ts</code> (<code>localStorage</code>)</td>
+                </tr>
+                <tr>
+                  <td><span class="method get">GET</span> <span class="method post">POST</span></td>
+                  <td><code>/api/save_training.php</code></td>
+                  <td>3D Eğitim ilerlemesi (9 parça, 21 vida, 15 kablo, macun) ve ilk açılış süresini kaydeder</td>
+                  <td><code>src/training/trainingStorage.ts</code></td>
+                </tr>
+                <tr>
+                  <td><span class="method post">POST</span></td>
+                  <td><code>/api/submit_build.php</code></td>
+                  <td>Sunucu tarafında parça uyumluluğunu + Çift Kanal RAM skorunu doğrulayıp satışı onaylar</td>
+                  <td><code>src/game.ts</code> (<code>sellBuild</code>)</td>
+                </tr>
+                <tr>
+                  <td><span class="method get">GET</span></td>
+                  <td><code>/api/leaderboard.php</code></td>
+                  <td>En yüksek benchmark puanlı sistemleri ve en hızlı 3D montaj sürelerini listeler</td>
+                  <td>Yeni Liderlik Tablosu Ekranı</td>
+                </tr>
+                <tr>
+                  <td><span class="method post">POST</span></td>
+                  <td><code>/api/admin_parts.php</code></td>
+                  <td>Admin rolü için yeni donanım ekleme, fiyat/stok güncelleme ve parça pasife alma (CRUD)</td>
+                  <td>Yeni Yönetici Paneli (<code>admin.html</code>)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 8: PHP CODE EXAMPLE ==================== -->
+        <section class="slide" data-title="PHP Kod Örneği: PDO Bağlantısı ve Güvenli API">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">ADIM 3 · PHP KOD UYGULAMASI</div>
+              <h2>Güvenli PHP Kod Örneği: <code>config.php</code> ve <code>save_training.php</code></h2>
+            </div>
+            <span class="badge-num">08 / 12</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card blue">
+              <h3><code>api/config.php</code> — PDO + JSON + Session</h3>
+              <pre class="code-block"><span class="kw">&lt;?php</span>
+<span class="fn">session_start</span>();
+<span class="fn">header</span>(<span class="str">'Content-Type: application/json; charset=utf-8'</span>);
+
+<span class="var">$dsn</span>  = <span class="str">'mysql:host=127.0.0.1;dbname=kasa_acik_db;charset=utf8mb4'</span>;
+<span class="var">$user</span> = <span class="str">'root'</span>;
+<span class="var">$pass</span> = <span class="str">''</span>; <span class="cm">// Canlı sunucuda config.local.php'den okunur</span>
+
+<span class="kw">try</span> {
+  <span class="var">$pdo</span> = <span class="kw">new</span> <span class="fn">PDO</span>(<span class="var">$dsn</span>, <span class="var">$user</span>, <span class="var">$pass</span>, [
+    PDO::ATTR_ERRMODE            =&gt; PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE =&gt; PDO::FETCH_ASSOC,
+    PDO::ATTR_EMULATE_PREPARES   =&gt; <span class="kw">false</span>,
+  ]);
+} <span class="kw">catch</span> (PDOException <span class="var">$e</span>) {
+  <span class="fn">http_response_code</span>(<span class="num">500</span>);
+  <span class="kw">exit</span>(<span class="fn">json_encode</span>([<span class="str">'ok'</span> =&gt; <span class="kw">false</span>, <span class="str">'error'</span> =&gt; <span class="str">'DB bağlantı hatası'</span>]));
+}</pre>
+            </div>
+
+            <div class="card good">
+              <h3><code>api/save_training.php</code> — Prepared Statement</h3>
+              <pre class="code-block"><span class="kw">&lt;?php</span>
+<span class="kw">require_once</span> <span class="str">'config.php'</span>;
+<span class="kw">if</span> (<span class="kw">empty</span>(<span class="var">$_SESSION</span>[<span class="str">'user_id'</span>])) {
+  <span class="fn">http_response_code</span>(<span class="num">401</span>);
+  <span class="kw">exit</span>(<span class="fn">json_encode</span>([<span class="str">'ok'</span> =&gt; <span class="kw">false</span>, <span class="str">'error'</span> =&gt; <span class="str">'Oturum gerekli'</span>]));
+}
+
+<span class="var">$body</span> = <span class="fn">json_decode</span>(<span class="fn">file_get_contents</span>(<span class="str">'php://input'</span>), <span class="kw">true</span>);
+<span class="var">$screws</span> = (<span class="kw">int</span>)(<span class="var">$body</span>[<span class="str">'screwsDone'</span>] ?? <span class="num">0</span>); <span class="cm">// 0..21</span>
+<span class="var">$cables</span> = (<span class="kw">int</span>)(<span class="var">$body</span>[<span class="str">'cablesDone'</span>] ?? <span class="num">0</span>); <span class="cm">// 0..15</span>
+<span class="var">$done</span>   = (<span class="var">$screws</span> === <span class="num">21</span> &amp;&amp; <span class="var">$cables</span> === <span class="num">15</span> &amp;&amp; !<span class="kw">empty</span>(<span class="var">$body</span>[<span class="str">'bootSuccess'</span>])) ? <span class="num">1</span> : <span class="num">0</span>;
+
+<span class="var">$stmt</span> = <span class="var">$pdo</span>-&gt;<span class="fn">prepare</span>(<span class="str">"
+  INSERT INTO training_progress (user_id, state_json, screws_done, cables_done, completed)
+  VALUES (:uid, :json, :sc, :cb, :done)
+  ON DUPLICATE KEY UPDATE
+    state_json = VALUES(state_json), screws_done = VALUES(screws_done),
+    cables_done = VALUES(cables_done), completed = GREATEST(completed, VALUES(completed))
+"</span>);
+<span class="var">$stmt</span>-&gt;<span class="fn">execute</span>([<span class="str">':uid'</span>=&gt;<span class="var">$_SESSION</span>[<span class="str">'user_id'</span>], <span class="str">':json'</span>=&gt;<span class="fn">json_encode</span>(<span class="var">$body</span>[<span class="str">'state'</span>]),
+               <span class="str">':sc'</span>=&gt;<span class="var">$screws</span>, <span class="str">':cb'</span>=&gt;<span class="var">$cables</span>, <span class="str">':done'</span>=&gt;<span class="var">$done</span>]);
+
+<span class="kw">echo</span> <span class="fn">json_encode</span>([<span class="str">'ok'</span> =&gt; <span class="kw">true</span>, <span class="str">'completed'</span> =&gt; (<span class="kw">bool</span>)<span class="var">$done</span>]);</pre>
+            </div>
+          </div>
+
+          <div class="callout">
+            <b>Güvenlik Standartları:</b> <code>ATTR_EMULATE_PREPARES =&gt; false</code> ile gerçek <b>SQL Injection</b> koruması, şifreler için <code>password_hash(..., PASSWORD_BCRYPT)</code> ve çıktı güvenliği için JSON/HTML kaçış kuralları uygulanır.
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 9: JQUERY AJAX ==================== -->
+        <section class="slide" data-title="4. Adım: jQuery & AJAX Entegrasyonu">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">ADIM 4 · İSTEMCİ–SUNUCU HABERLEŞMESİ</div>
+              <h2>jQuery &amp; AJAX ile <code>localStorage</code> → Canlı Backend Dönüşümü</h2>
+            </div>
+            <span class="badge-num">09 / 12</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card cyan">
+              <h3>1. 3D Eğitim Kaydı (<code>js/api-client.js</code>)</h3>
+              <pre class="code-block"><span class="cm">// ÖNCE (Sadece yerel tarayıcı):</span>
+<span class="cm">// localStorage.setItem('kasa-acik.training.v1', JSON.stringify(state))</span>
+
+<span class="cm">// SONRA (jQuery AJAX — Sayfa yenilenmeden PHP + MySQL):</span>
+<span class="kw">function</span> <span class="fn">saveTrainingToServer</span>(state, screwsDone, cablesDone) {
+  <span class="kw">return</span> $.ajax({
+    url: <span class="str">'api/save_training.php'</span>,
+    method: <span class="str">'POST'</span>,
+    contentType: <span class="str">'application/json'</span>,
+    dataType: <span class="str">'json'</span>,
+    data: JSON.<span class="fn">stringify</span>({
+      state, screwsDone, cablesDone,
+      bootSuccess: state.bootSuccess
+    }),
+    <span class="fn">success</span>(res) {
+      <span class="kw">if</span> (res.ok) <span class="fn">$</span>(<span class="str">'#cloud-badge'</span>).<span class="fn">text</span>(<span class="str">'☁ Buluta Kaydedildi'</span>);
+    },
+    <span class="fn">error</span>() {
+      <span class="cm">// Çevrimdışı yedekleme (Graceful Fallback)</span>
+      localStorage.<span class="fn">setItem</span>(<span class="str">'kasa-acik.training.v1'</span>, JSON.<span class="fn">stringify</span>(state));
+    }
+  });
+}</pre>
+            </div>
+
+            <div class="card blue">
+              <h3>2. Canlı Mağaza Filtreleme &amp; Liderlik Tablosu</h3>
+              <pre class="code-block"><span class="cm">// Mağazada arama yazdıkça PHP'den anlık parça çekme</span>
+<span class="fn">$</span>(<span class="str">'#shop-search, #slot-filter'</span>).<span class="fn">on</span>(<span class="str">'input change'</span>, <span class="kw">function</span> () {
+  $.<span class="fn">getJSON</span>(<span class="str">'api/parts.php'</span>, {
+    q: <span class="fn">$</span>(<span class="str">'#shop-search'</span>).<span class="fn">val</span>(),
+    slot: <span class="fn">$</span>(<span class="str">'#slot-filter'</span>).<span class="fn">val</span>()
+  }, <span class="kw">function</span> (parts) {
+    <span class="kw">const</span> html = parts.<span class="fn">map</span>(p =&gt;
+      <span class="str">`&lt;div class="product"&gt;&lt;b&gt;${p.name}&lt;/b&gt; · ${p.price}₺&lt;/div&gt;`</span>
+    ).<span class="fn">join</span>(<span class="str">''</span>);
+    <span class="fn">$</span>(<span class="str">'#shop-grid'</span>).<span class="fn">html</span>(html);
+  });
+});
+
+<span class="cm">// Liderlik tablosunu sayfa yenilemeden tazeleme</span>
+<span class="kw">function</span> <span class="fn">refreshLeaderboard</span>() {
+  $.<span class="fn">getJSON</span>(<span class="str">'api/leaderboard.php'</span>, <span class="kw">function</span> (rows) {
+    <span class="fn">$</span>(<span class="str">'#lb-body'</span>).<span class="fn">empty</span>();
+    rows.<span class="fn">forEach</span>((r, i) =&gt; <span class="fn">$</span>(<span class="str">'#lb-body'</span>).<span class="fn">append</span>(
+      <span class="str">`&lt;tr&gt;&lt;td&gt;#${i+1}&lt;/td&gt;&lt;td&gt;${r.username}&lt;/td&gt;&lt;td&gt;${r.best_score}&lt;/td&gt;&lt;/tr&gt;`</span>
+    ));
+  });
+}</pre>
+            </div>
+          </div>
+
+          <div class="callout amber">
+            <b>Neden jQuery AJAX?</b> 3D WebGL sahnesi (`Canvas`) yeniden yüklenirse kamera ve montaj durumu sıfırlanır. <b>AJAX</b> sayesinde sayfa hiç yenilenmeden arka planda asenkron kayıt, giriş, mağaza araması ve skor güncellemesi yapılır.
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 10: END-TO-END FLOW ==================== -->
+        <section class="slide" data-title="Canlı Senaryo: Uçtan Uca İstek Akışı">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">UÇTAN UCA ÇALIŞMA SENARYOSU</div>
+              <h2>Oyuncu 21. Vidayı Sıkıp Güç Tuşuna Bastığında Ne Olur?</h2>
+            </div>
+            <span class="badge-num">10 / 12</span>
+          </div>
+
+          <div class="flow-row" style="flex:1;">
+            <div class="flow-step" style="border-color: var(--cyan);">
+              <div class="step-circle">1</div>
+              <h3>3D Sahne (Three.js)</h3>
+              <p>Oyuncu 9 parçayı sürükleyip takar, <b>21/21 vidayı</b> tornavidayla sıkar, ideal termal macun sürer ve <b>15/15 kabloyu</b> bağlar.</p>
+              <span class="pill" style="margin-top:auto;">POST Başarılı!</span>
+            </div>
+
+            <div class="flow-step" style="border-color: var(--blue);">
+              <div class="step-circle" style="background: var(--blue);">2</div>
+              <h3>jQuery AJAX</h3>
+              <p><code>$.ajax()</code> fonksiyonu JSON gövdesini (<code>screwsDone: 21</code>, <code>cablesDone: 15</code>, süre) arka planda <code>POST</code> eder.</p>
+              <span class="pill blue" style="margin-top:auto;">Sayfa Yenilenmez</span>
+            </div>
+
+            <div class="flow-step" style="border-color: var(--amber);">
+              <div class="step-circle" style="background: var(--amber);">3</div>
+              <h3>XAMPP · PHP API</h3>
+              <p>Apache isteği <code>save_training.php</code>'ye iletir. Oturum (<code>$_SESSION</code>) ve 21 vida / 15 kablo kuralı sunucuda doğrulanır.</p>
+              <span class="pill amber" style="margin-top:auto;">PDO Doğrulama</span>
+            </div>
+
+            <div class="flow-step" style="border-color: var(--purple);">
+              <div class="step-circle" style="background: var(--purple);">4</div>
+              <h3>MySQL (Navicat)</h3>
+              <p><code>training_progress</code> tablosu güncellenir; oyuncunun en iyi montaj süresi <code>LEAST()</code> ile kaydedilir.</p>
+              <span class="pill purple" style="margin-top:auto;">Kalıcı Kayıt</span>
+            </div>
+
+            <div class="flow-step" style="border-color: var(--good);">
+              <div class="step-circle" style="background: var(--good);">5</div>
+              <h3>Anlık DOM Yanıtı</h3>
+              <p>PHP <code>{ ok: true, rank: 3 }</code> JSON döner. jQuery BIOS ekranında <i>"Liderlikte #3. sıraya yükseldin!"</i> rozetini gösterir.</p>
+              <span class="pill good" style="margin-top:auto;">Canlı Sıralama</span>
+            </div>
+          </div>
+
+          <div class="grid-2" style="flex:0.55;">
+            <div class="card">
+              <h3>Aynı Akış Kariyer Modunda (RAM Çift Kanal)</h3>
+              <p>Oyuncu <code>ramA2 + ramB2</code> kanallarına çift kanal RAM takıp sistemi sattığında, <code>submit_build.php</code> parça uyumluluğunu ve <b>+15% Çift Kanal Bonusunu</b> sunucuda doğrulayıp <code>completed_builds</code> tablosuna yazar.</p>
+            </div>
+            <div class="card">
+              <h3>Admin Paneli (Canlı Fiyat / Stok Yönetimi)</h3>
+              <p>Yönetici <code>admin.html</code> üzerinden yeni bir RTX ekran kartı eklediğinde <code>admin_parts.php</code> veritabanına <code>INSERT</code> atar; oyuncuların mağazasında <b>anında görünür</b>.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 11: FILEZILLA DEPLOYMENT ==================== -->
+        <section class="slide" data-title="5. Adım: FileZilla ile Canlı Sunucuya Yayın">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">ADIM 5 · DEPLOYMENT (YAYINLAMA)</div>
+              <h2>FileZilla ile Projeyi Canlı Sunucuya Aktarma Adımları</h2>
+            </div>
+            <span class="badge-num">11 / 12</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card good">
+              <h3>FileZilla Adım Adım Yayın Akışı</h3>
+              <ul class="clean">
+                <li><b>1. Site Yöneticisi Bağlantısı:</b> Host (<code>ftp.alanadim.com</code> veya okul sunucusu IP), Protokol <b>SFTP (Port 22)</b> veya <b>FTP over TLS (Port 21)</b>, kullanıcı adı ve şifre girilir.</li>
+                <li><b>2. Yerel → Uzak Aktarım:</b> Sol paneldeki <code>C:\xampp\htdocs\kasa-acik\</code> klasöründeki tüm dosyalar sağ paneldeki <code>/public_html/kasa-acik/</code> dizinine sürüklenir.</li>
+                <li><b>3. Hariç Tutulanlar:</b> <code>node_modules/</code> ve yerel <code>.git/</code> klasörü <b>gönderilmez</b> (sadece derlenmiş <code>dist/</code> + <code>api/</code> + <code>js/</code>).</li>
+                <li><b>4. Veritabanı Aktarımı:</b> Navicat'tan alınan <code>kasa_acik_db.sql</code> dosyası hosting panelindeki MySQL'e (veya Navicat Remote SSH bağlantısıyla) içe aktarılır.</li>
+                <li><b>5. Canlı Yapılandırma &amp; İzinler:</b> Uzak sunucudaki <code>api/config.php</code> bilgileri canlı DB ile güncellenir; klasörler <code>755</code>, PHP dosyaları <code>644</code> olarak kontrol edilir.</li>
+              </ul>
+            </div>
+
+            <div class="card" style="justify-content:center;">
+              <h3 style="margin-bottom:10px;">FileZilla Çift Panel Aktarım Görünümü</h3>
+              <svg viewBox="0 0 460 280" class="svg-box" aria-hidden="true">
+                <!-- Window frame -->
+                <rect x="6" y="6" width="448" height="268" rx="10" fill="#0b1624" stroke="#365778" stroke-width="2" />
+                <rect x="6" y="6" width="448" height="30" rx="10" fill="#152a40" />
+                <circle cx="24" cy="21" r="5" fill="#ff7b72" />
+                <circle cx="40" cy="21" r="5" fill="#ffd166" />
+                <circle cx="56" cy="21" r="5" fill="#5ef0b4" />
+                <text x="235" y="25" text-anchor="middle" fill="#dcebf9" font-size="11.5" font-weight="bold" font-family="monospace">FileZilla Client · SFTP Bağlı (Port 22)</text>
+
+                <!-- Left pane -->
+                <rect x="18" y="48" width="188" height="186" rx="6" fill="#102236" stroke="#2c4a68" />
+                <text x="28" y="68" fill="#ffd166" font-size="11" font-weight="bold" font-family="monospace">Yerel Site (XAMPP)</text>
+                <text x="28" y="88" fill="#9bb4cc" font-size="10" font-family="monospace">C:\xampp\htdocs\kasa-acik\</text>
+                <text x="32" y="112" fill="#dcebf9" font-size="11" font-family="monospace">📄 index.html</text>
+                <text x="32" y="132" fill="#53ebdc" font-size="11" font-family="monospace">📁 assets/ (3D Build)</text>
+                <text x="32" y="152" fill="#7ab8ff" font-size="11" font-family="monospace">📁 api/ (8 PHP dosyası)</text>
+                <text x="32" y="172" fill="#5ef0b4" font-size="11" font-family="monospace">📁 js/ (jQuery + AJAX)</text>
+                <text x="32" y="198" fill="#ff7b72" font-size="10" font-family="monospace">✕ node_modules (gönderme!)</text>
+
+                <!-- Transfer Arrow -->
+                <path d="M212 140 L246 140" stroke="#5ef0b4" stroke-width="3.5" />
+                <polygon points="240,132 252,140 240,148" fill="#5ef0b4" />
+                <text x="230" y="126" text-anchor="middle" fill="#5ef0b4" font-size="9.5" font-family="monospace">SFTP</text>
+
+                <!-- Right pane -->
+                <rect x="254" y="48" width="188" height="186" rx="6" fill="#102925" stroke="#357a65" />
+                <text x="264" y="68" fill="#5ef0b4" font-size="11" font-weight="bold" font-family="monospace">Uzak Site (Hosting)</text>
+                <text x="264" y="88" fill="#9bb4cc" font-size="10" font-family="monospace">/public_html/kasa-acik/</text>
+                <text x="268" y="112" fill="#dcebf9" font-size="11" font-family="monospace">📄 index.html (644)</text>
+                <text x="268" y="132" fill="#53ebdc" font-size="11" font-family="monospace">📁 assets/ (755)</text>
+                <text x="268" y="152" fill="#7ab8ff" font-size="11" font-family="monospace">📁 api/ (644 · prod DB)</text>
+                <text x="268" y="172" fill="#5ef0b4" font-size="11" font-family="monospace">📁 js/ (644)</text>
+                <text x="268" y="198" fill="#ffd166" font-size="10" font-family="monospace">📄 .htaccess (Güvenlik)</text>
+
+                <!-- Status bar -->
+                <rect x="18" y="242" width="424" height="22" rx="4" fill="#122d26" />
+                <text x="230" y="257" text-anchor="middle" fill="#5ef0b4" font-size="10.5" font-family="monospace">✓ Başarılı aktarımlar: 14 dosya · Kuyruk: 0 · https://kasa-acik.site/</text>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SLIDE 12: ROADMAP & CHECKLIST ==================== -->
+        <section class="slide" data-title="Uygulama Yol Haritası & Ders Kontrol Listesi">
+          <div class="slide-head">
+            <div>
+              <div class="eyebrow">YOL HARİTASI &amp; KAPANIŞ</div>
+              <h2>Adım Adım Dönüşüm Planı ve Web Programlama Teslim Listesi</h2>
+            </div>
+            <span class="badge-num">12 / 12</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <h3>4 Fazlı Uygulama Yol Haritası</h3>
+              <ul class="clean">
+                <li><b>Faz 1 — Altyapı (XAMPP + Navicat):</b> Apache/MySQL başlat, <code>kasa_acik_db</code> ve 6 tabloyu Navicat'ta oluştur, <code>parts_catalog</code>'u örnek donanımlarla doldur.</li>
+                <li><b>Faz 2 — Backend API (PHP + PDO):</b> <code>config.php</code>, <code>auth.php</code>, <code>parts.php</code>, <code>save_game.php</code>, <code>save_training.php</code>, <code>leaderboard.php</code> ve <code>admin_parts.php</code> yaz.</li>
+                <li><b>Faz 3 — Frontend Bağlantı (jQuery AJAX):</b> Giriş/Kayıt modalı, canlı mağaza filtresi, bulut kayıt (<code>$.ajax</code>) ve Liderlik Tablosu ekranını ekle.</li>
+                <li><b>Faz 4 — Yayın &amp; Demo (FileZilla):</b> Dosyaları SFTP ile sunucuya yükle, Navicat SQL dump'ını içe aktar, canlı sitede F12 Network üzerinden AJAX + DB testini göster.</li>
+              </ul>
+            </div>
+
+            <div class="card cyan">
+              <h3>Ders Gereksinimleri Karşılama Matrisi</h3>
+              <table class="spec-table">
+                <thead>
+                  <tr>
+                    <th>Teknoloji</th>
+                    <th>Kullanım Kanıtı</th>
+                    <th>Durum</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><b>XAMPP</b></td>
+                    <td>Yerel Apache + PHP 8 + MySQL</td>
+                    <td><span class="pill good" style="padding:2px 8px;">Hazır Plan</span></td>
+                  </tr>
+                  <tr>
+                    <td><b>Navicat</b></td>
+                    <td>6 Tablo · ER Diyagramı · SQL Dump</td>
+                    <td><span class="pill good" style="padding:2px 8px;">Hazır Plan</span></td>
+                  </tr>
+                  <tr>
+                    <td><b>PHP (PDO)</b></td>
+                    <td>Session Auth · Güvenli CRUD API</td>
+                    <td><span class="pill good" style="padding:2px 8px;">Hazır Plan</span></td>
+                  </tr>
+                  <tr>
+                    <td><b>jQuery AJAX</b></td>
+                    <td>Sayfa yenilemeden kayıt &amp; filtreleme</td>
+                    <td><span class="pill good" style="padding:2px 8px;">Hazır Plan</span></td>
+                  </tr>
+                  <tr>
+                    <td><b>FileZilla</b></td>
+                    <td>FTP/SFTP canlı sunucu dağıtımı</td>
+                    <td><span class="pill good" style="padding:2px 8px;">Hazır Plan</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="callout" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span><b>Teşekkürler!</b> Sorularınızı alabilirim — <i>Kasa Açık! Full-Stack Web Programlama Projesi</i></span>
+            <span class="pill">Canlı Demo · localhost/kasa-acik/</span>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <footer class="controls">
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="btn-prev" title="Önceki Slayt (←)">← Önceki</button>
+        <button class="ctrl-btn accent" id="btn-next" title="Sonraki Slayt (→ veya Boşluk)">Sonraki →</button>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill" style="width: 8.33%;"></div>
+        </div>
+        <span class="counter" id="slide-counter">1 / 12</span>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="kbd-hint">← / → · Space · F</span>
+        <button class="ctrl-btn" id="btn-overview">☰ Tüm Slaytlar</button>
+        <button class="ctrl-btn" id="btn-fullscreen">⛶ Tam Ekran</button>
+        <button class="ctrl-btn" id="btn-print">🖨 PDF / Yazdır</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Slide Overview Modal -->
+  <div class="overview-overlay" id="overview-overlay">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="eyebrow">SLAYT GENEL BAKIŞI</div>
+        <h2>Tüm Slaytlar (12)</h2>
+      </div>
+      <button class="ctrl-btn accent" id="btn-close-overview">✕ Kapat (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overview-grid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const counter = document.getElementById('slide-counter');
+      const fill = document.getElementById('progress-fill');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const btnOverview = document.getElementById('btn-overview');
+      const btnCloseOverview = document.getElementById('btn-close-overview');
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const btnPrint = document.getElementById('btn-print');
+      const overlay = document.getElementById('overview-overlay');
+      const overviewGrid = document.getElementById('overview-grid');
+
+      let current = 0;
+
+      function renderOverview() {
+        overviewGrid.innerHTML = '';
+        slides.forEach((s, i) => {
+          const card = document.createElement('button');
+          card.className = 'thumb-card' + (i === current ? ' current' : '');
+          const num = String(i + 1).padStart(2, '0');
+          const title = s.getAttribute('data-title') || `Slayt ${i + 1}`;
+          const eyebrow = s.querySelector('.eyebrow')?.textContent || '';
+          card.innerHTML = `<small>SLAYT ${num}</small><b>${title}</b><span>${eyebrow}</span>`;
+          card.addEventListener('click', () => {
+            goTo(i);
+            overlay.classList.remove('open');
+          });
+          overviewGrid.appendChild(card);
+        });
+      }
+
+      function goTo(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((s, i) => s.classList.toggle('active', i === current));
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        fill.style.width = `${((current + 1) / slides.length) * 100}%`;
+        btnPrev.disabled = current === 0;
+        btnNext.disabled = current === slides.length - 1;
+        history.replaceState(null, '', `#slayt-${current + 1}`);
+      }
+
+      // Hash restore
+      const hashMatch = location.hash.match(/#slayt-(\d+)/);
+      if (hashMatch) {
+        const idx = parseInt(hashMatch[1], 10) - 1;
+        if (!Number.isNaN(idx)) current = Math.max(0, Math.min(slides.length - 1, idx));
+      }
+      goTo(current);
+
+      btnPrev.addEventListener('click', () => goTo(current - 1));
+      btnNext.addEventListener('click', () => goTo(current + 1));
+
+      btnOverview.addEventListener('click', () => {
+        renderOverview();
+        overlay.classList.toggle('open');
+      });
+      btnCloseOverview.addEventListener('click', () => overlay.classList.remove('open'));
+
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      });
+
+      btnPrint.addEventListener('click', () => window.print());
+
+      document.addEventListener('keydown', (e) => {
+        if (overlay.classList.contains('open')) {
+          if (e.key === 'Escape') overlay.classList.remove('open');
+          return;
+        }
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (e.key === 'Home') {
+          goTo(0);
+        } else if (e.key === 'End') {
+          goTo(slides.length - 1);
+        } else if (e.key === 'f' || e.key === 'F') {
+          btnFullscreen.click();
+        } else if (e.key === 'g' || e.key === 'G') {
+          btnOverview.click();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
