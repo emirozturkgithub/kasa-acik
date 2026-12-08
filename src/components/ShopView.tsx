@@ -12,11 +12,11 @@ import {
 } from '../catalog'
 import {
   activeOrder,
-  analyzeRam,
   buildCost,
-  isBuildCompatibleWithPart,
+  evaluateOrderChecklist,
+  getEffectiveCompatibility,
   type Action,
-  type Build,
+  type CompatibilityResult,
   type Game,
   type Order,
 } from '../game'
@@ -32,55 +32,6 @@ function matchesOrderReq(p: Part, order: Order, compatOk: boolean): boolean {
   if (req.minStorageGb && p.slot === 'ssd' && (p.storageGb ?? 0) >= req.minStorageGb) return true
   if ((req.requireDualChannel || req.minRamGb) && p.slot === 'ram' && compatOk) return true
   return false
-}
-
-function getEffectiveCompatibility(
-  build: Build,
-  inventory: Record<string, number>,
-  part: Part
-): { ok: boolean; reason?: string } {
-  const base = isBuildCompatibleWithPart(build, part)
-  if (!base.ok) return base
-
-  // Also check against unmounted board/cpu in inventory when build slot is still empty
-  const invBoards = !build.board
-    ? Object.entries(inventory)
-        .filter(([id, qty]) => qty > 0 && parts[id]?.slot === 'board')
-        .map(([id]) => parts[id]!)
-    : []
-  const invCpus = !build.cpu
-    ? Object.entries(inventory)
-        .filter(([id, qty]) => qty > 0 && parts[id]?.slot === 'cpu')
-        .map(([id]) => parts[id]!)
-    : []
-
-  if (invBoards.length === 1) {
-    const invBoard = invBoards[0]
-    if (part.slot === 'cpu' && part.socket && invBoard.socket && part.socket !== invBoard.socket) {
-      return {
-        ok: false,
-        reason: `Envanterdeki anakart (${invBoard.socket}) ile uyumsuz — ${part.socket} soket.`,
-      }
-    }
-    if (part.slot === 'ram' && part.ddr && invBoard.ddr && part.ddr !== invBoard.ddr) {
-      return {
-        ok: false,
-        reason: `Envanterdeki anakart ${invBoard.ddr} destekliyor — bu modül ${part.ddr}.`,
-      }
-    }
-  }
-
-  if (invCpus.length === 1 && part.slot === 'board') {
-    const invCpu = invCpus[0]
-    if (part.socket && invCpu.socket && part.socket !== invCpu.socket) {
-      return {
-        ok: false,
-        reason: `Envanterdeki işlemci (${invCpu.socket}) ile uyumsuz — ${part.socket} anakart.`,
-      }
-    }
-  }
-
-  return { ok: true }
 }
 
 function formatPowerLabel(p: Part): string {
@@ -151,78 +102,11 @@ export function ShopView({
 
   const orderChecklist = useMemo(() => {
     if (isSandbox) return []
-    const req = order.requirements
-    const ramInfo = analyzeRam(game.build)
-
-    const items: Array<{ label: string; state: 'ok' | 'inv' | 'pending'; cat?: PartCategory }> = [
-      {
-        label: `UstaBench ≥ ${fmt(order.minimum)}`,
-        state: game.benchmark && game.benchmark.psuOk && game.benchmark.score >= order.minimum ? 'ok' : 'pending',
-      },
-    ]
-
-    if (req.requireDualChannel) {
-      const hasInvPair = invEntries.some(
-        (x) => x.part.slot === 'ram' && x.qty + (mountedCounts[x.part.id] ?? 0) >= 2
-      )
-      items.push({
-        label: 'Çift Kanal RAM',
-        state: ramInfo.isDualChannel ? 'ok' : hasInvPair ? 'inv' : 'pending',
-        cat: 'ram',
-      })
-    }
-    if (req.minRamGb) {
-      const boardDdr = game.build.board ? parts[game.build.board]?.ddr : undefined
-      const invRamGb = invEntries
-        .filter((x) => x.part.slot === 'ram' && (!boardDdr || x.part.ddr === boardDdr))
-        .reduce((sum, x) => sum + (x.part.ramGb ?? 0) * x.qty, 0)
-      items.push({
-        label: `Min ${req.minRamGb} GB RAM`,
-        state:
-          ramInfo.totalGb >= req.minRamGb
-            ? 'ok'
-            : ramInfo.totalGb + invRamGb >= req.minRamGb
-            ? 'inv'
-            : 'pending',
-        cat: 'ram',
-      })
-    }
-    if (req.gpuBrand) {
-      const mountedGpu = game.build.gpu ? parts[game.build.gpu] : null
-      const invGpu = invEntries.some((x) => x.part.slot === 'gpu' && x.part.gpuBrand === req.gpuBrand)
-      items.push({
-        label: `${req.gpuBrand} GPU`,
-        state: mountedGpu?.gpuBrand === req.gpuBrand ? 'ok' : invGpu ? 'inv' : 'pending',
-        cat: 'gpu',
-      })
-    }
-    if (req.minStorageGb) {
-      const mountedSsd = game.build.ssd ? parts[game.build.ssd] : null
-      const invSsd = invEntries.some(
-        (x) => x.part.slot === 'ssd' && (x.part.storageGb ?? 0) >= req.minStorageGb!
-      )
-      const capLabel =
-        req.minStorageGb >= 1000 ? `${req.minStorageGb / 1000} TB SSD` : `${req.minStorageGb} GB SSD`
-      items.push({
-        label: `Min ${capLabel}`,
-        state: (mountedSsd?.storageGb ?? 0) >= req.minStorageGb ? 'ok' : invSsd ? 'inv' : 'pending',
-        cat: 'ssd',
-      })
-    }
-    if (req.requireLiquidCooling) {
-      const mountedCooler = game.build.cooler ? parts[game.build.cooler] : null
-      const invLiquid = invEntries.some((x) => x.part.slot === 'cooler' && Boolean(x.part.isLiquid))
-      items.push({
-        label: 'Sıvı Soğutma',
-        state: mountedCooler?.isLiquid ? 'ok' : invLiquid ? 'inv' : 'pending',
-        cat: 'cooler',
-      })
-    }
-    return items
-  }, [isSandbox, order, game.build, invEntries, game.benchmark, mountedCounts])
+    return evaluateOrderChecklist(game, order)
+  }, [isSandbox, game, order])
 
   const compatMap = useMemo(() => {
-    const map: Record<string, { ok: boolean; reason?: string }> = {}
+    const map: Record<string, CompatibilityResult> = {}
     for (const p of catalog) {
       map[p.id] = getEffectiveCompatibility(game.build, game.inventory, p)
     }

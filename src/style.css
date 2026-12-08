@@ -4000,7 +4000,9 @@ footer b {
 
 .training-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   font-variant-numeric: tabular-nums;
@@ -4024,12 +4026,15 @@ footer b {
   border-radius: var(--radius);
   padding: 8px 12px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .training-topbar .row,
 .training-actions {
   flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .training-metrics {
@@ -4037,6 +4042,8 @@ footer b {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .train-kpi {
@@ -4088,18 +4095,25 @@ footer b {
   grid-template-columns: minmax(0, 1.5fr) minmax(320px, 400px);
   gap: 12px;
   align-items: start;
+  width: 100%;
   min-width: 0;
+  max-width: 100%;
 }
 
 .training-stage {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+  width: 100%;
   min-width: 0;
+  max-width: 100%;
 }
 
 .training-canvas-wrap {
   position: relative;
+  width: 100%;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   border-radius: var(--radius);
 }
@@ -4108,11 +4122,17 @@ footer b {
   height: clamp(540px, calc(100vh - 118px), 840px);
   width: 100%;
   min-width: 0;
+  max-width: 100%;
   position: relative;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--stage-bg);
+}
+
+.training-viewport > div {
+  width: 100% !important;
+  max-width: 100%;
 }
 
 .training-viewport canvas {
@@ -4312,8 +4332,10 @@ footer b {
 .manual-scroll-body {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   overflow-y: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   padding-right: 2px;
 }
@@ -4323,10 +4345,13 @@ footer b {
   grid-template-columns: 168px minmax(0, 1fr);
   gap: 10px;
   align-items: center;
+  min-width: 0;
 }
 
 .manual-svg {
   width: 100%;
+  max-width: 100%;
+  height: auto;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -4334,7 +4359,9 @@ footer b {
 
 .manual-info {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 5px;
+  min-width: 0;
 }
 
 .manual-info b {
@@ -4528,11 +4555,13 @@ footer b {
 /* Contextual Live Mission Guide */
 .train-mission {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 9px 10px;
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--accent-border);
+  min-width: 0;
 }
 
 .train-mission.done {
@@ -4602,12 +4631,14 @@ footer b {
 
 .drawer-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 9px;
   min-width: 0;
 }
 
 .train-panel-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -4616,6 +4647,7 @@ footer b {
   background: var(--surface);
   border: 1px solid var(--line);
   font-size: 12px;
+  min-width: 0;
 }
 
 .train-panel-bar button {
@@ -4628,7 +4660,9 @@ footer b {
 .cable-list,
 .screw-groups {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 7px;
+  min-width: 0;
 }
 
 .train-card {
@@ -4640,11 +4674,14 @@ footer b {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 8px 10px;
+  min-width: 0;
 }
 
 .train-part-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
+  min-width: 0;
 }
 
 .train-card-top {
@@ -5112,6 +5149,44 @@ footer b {
 }
 
 /* ================= RESPONSIVE ================= */
+@media (max-width: 1320px) {
+  .header-inner {
+    gap: 10px;
+    padding: 0 16px;
+  }
+  nav a {
+    padding: 2px 6px 0;
+  }
+  .header-tools {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .header-inner {
+    flex-wrap: wrap;
+    min-height: auto;
+    padding-top: 8px;
+    padding-bottom: 6px;
+    gap: 8px 12px;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 6px;
+    overflow-x: auto;
+    min-height: 40px;
+    border-top: 1px solid var(--line);
+    padding-top: 4px;
+  }
+  .header-tools {
+    margin-left: auto;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
 @media (max-width: 1040px) {
   .wb-floating-stage {
     display: grid;
@@ -5158,12 +5233,15 @@ footer b {
     position: static;
     margin-top: 8px;
     justify-self: start;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
   }
   .manual-body,
   .bios-grid,
   .bios-matrix,
   .bench-hero-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .intro-inner {
     grid-template-columns: 1fr;
@@ -5323,6 +5401,8 @@ footer b {
     padding: 8px 10px;
   }
   .train-card,
+  .train-card-top,
+  .train-screw-inline,
   .screw-row,
   .tool-toggle-box,
   .diag-row {

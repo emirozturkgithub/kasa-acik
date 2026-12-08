@@ -1,6 +1,7 @@
 import {
   catalog,
   categoryLabels,
+  fmt,
   labels,
   parts,
   ramSlots,
@@ -8,6 +9,7 @@ import {
   slots,
   sockets,
   type Part,
+  type PartCategory,
   type RamSlot,
   type Slot,
 } from './catalog'
@@ -50,6 +52,7 @@ export interface OrderRequirements {
 
 export interface Order {
   id: number
+  templateId?: string
   customer: string
   purpose: string
   budget: number
@@ -124,6 +127,7 @@ const firstNames = ['Ece', 'Arda', 'Selin', 'Deniz', 'Alper', 'İpek', 'Baran', 
 const lastNames = ['Aydın', 'Yıldız', 'Öztürk', 'Kaya', 'Demir', 'Aksoy', 'Eren', 'Şahin', 'Çelik', 'Koç', 'Arslan', 'Yılmaz']
 
 interface OfferTemplate {
+  id: string
   purpose: string
   budget: number
   minimum: number
@@ -134,6 +138,7 @@ interface OfferTemplate {
 
 const offerTemplates: OfferTemplate[] = [
   {
+    id: 'gaming_1080p',
     purpose: '1080p Oyun Bilgisayarı',
     budget: 21000,
     minimum: 4900,
@@ -142,6 +147,7 @@ const offerTemplates: OfferTemplate[] = [
     minReputation: 0,
   },
   {
+    id: 'esports_dual',
     purpose: 'E-Spor Rekabetçi Sistem',
     budget: 23500,
     minimum: 5250,
@@ -150,6 +156,7 @@ const offerTemplates: OfferTemplate[] = [
     minReputation: 0,
   },
   {
+    id: 'video_editing_4k',
     purpose: 'Video Kurgu İstasyonu',
     budget: 27500,
     minimum: 6100,
@@ -158,6 +165,7 @@ const offerTemplates: OfferTemplate[] = [
     minReputation: 0,
   },
   {
+    id: 'stream_design_nv',
     purpose: 'Yayın & Tasarım Bilgisayarı',
     budget: 29500,
     minimum: 6400,
@@ -166,6 +174,7 @@ const offerTemplates: OfferTemplate[] = [
     minReputation: 1,
   },
   {
+    id: 'quiet_1440p',
     purpose: 'Sessiz 1440p Oyun Kulesi',
     budget: 35000,
     minimum: 8200,
@@ -174,6 +183,7 @@ const offerTemplates: OfferTemplate[] = [
     minReputation: 2,
   },
   {
+    id: 'render_ai_3d',
     purpose: '3D Render & Yapay Zekâ İstasyonu',
     budget: 43500,
     minimum: 9800,
@@ -188,6 +198,7 @@ const offerTemplates: OfferTemplate[] = [
     minReputation: 3,
   },
   {
+    id: 'flagship_4k',
     purpose: 'Amiral Gemisi 4K Sistem',
     budget: 49000,
     minimum: 11200,
@@ -202,16 +213,42 @@ const offerTemplates: OfferTemplate[] = [
   },
 ]
 
-const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]
+const pickWith = <T,>(list: T[], rng: () => number): T =>
+  list[Math.min(list.length - 1, Math.floor(rng() * list.length))]
 
-function createOrder(id: number, reputation: number, templateIndex?: number): Order {
+export function getOrderTemplateId(order: Order): string | undefined {
+  if (order.templateId && offerTemplates.some((t) => t.id === order.templateId)) {
+    return order.templateId
+  }
+  return offerTemplates.find((t) => t.purpose === order.purpose)?.id
+}
+
+export function createOrder(
+  id: number,
+  reputation: number,
+  templateIndex?: number,
+  excludeTemplateIds?: Iterable<string>,
+  rng: () => number = Math.random
+): Order {
   const eligible = offerTemplates.filter((t) => t.minReputation <= reputation)
-  const pool = eligible.length ? eligible : [offerTemplates[0]]
-  const tpl = templateIndex !== undefined ? offerTemplates[templateIndex % offerTemplates.length] : pick(pool)
-  const variance = id === 1 ? 0 : Math.round((Math.random() * 2 - 1) * 400 / 100) * 100
+  const basePool = eligible.length ? eligible : [offerTemplates[0]]
+  let pool = basePool
+  if (excludeTemplateIds) {
+    const excluded = new Set(excludeTemplateIds)
+    const uniquePool = basePool.filter((t) => !excluded.has(t.id))
+    if (uniquePool.length > 0) {
+      pool = uniquePool
+    }
+  }
+  const tpl =
+    templateIndex !== undefined
+      ? offerTemplates[templateIndex % offerTemplates.length]
+      : pickWith(pool, rng)
+  const variance = id === 1 ? 0 : Math.round(((rng() * 2 - 1) * 400) / 100) * 100
   return {
     id,
-    customer: `${pick(firstNames)} ${pick(lastNames)}`,
+    templateId: tpl.id,
+    customer: `${pickWith(firstNames, rng)} ${pickWith(lastNames, rng)}`,
     purpose: tpl.purpose,
     budget: tpl.budget + variance,
     minimum: tpl.minimum,
@@ -220,11 +257,16 @@ function createOrder(id: number, reputation: number, templateIndex?: number): Or
   }
 }
 
-export function generateOffers(startId: number, reputation: number, isInitial = false): { offers: Order[]; nextOrderSeq: number } {
+export function generateOffers(
+  startId: number,
+  reputation: number,
+  isInitial = false,
+  rng: () => number = Math.random
+): { offers: Order[]; nextOrderSeq: number } {
   if (isInitial) {
-    const o1 = createOrder(startId, 0, 0)
-    const o2 = createOrder(startId + 1, 0, 1)
-    const o3 = createOrder(startId + 2, 0, 2)
+    const o1 = createOrder(startId, 0, 0, undefined, rng)
+    const o2 = createOrder(startId + 1, 0, 1, undefined, rng)
+    const o3 = createOrder(startId + 2, 0, 2, undefined, rng)
     return { offers: [o1, o2, o3], nextOrderSeq: startId + 3 }
   }
   const eligible = offerTemplates
@@ -233,13 +275,15 @@ export function generateOffers(startId: number, reputation: number, isInitial = 
   const chosenIndices: number[] = []
   const pool = [...eligible]
   while (chosenIndices.length < 3 && pool.length > 0) {
-    const pickIdx = Math.floor(Math.random() * pool.length)
+    const pickIdx = Math.min(pool.length - 1, Math.floor(rng() * pool.length))
     chosenIndices.push(pool.splice(pickIdx, 1)[0].idx)
   }
   while (chosenIndices.length < 3) {
     chosenIndices.push(chosenIndices.length % eligible.length)
   }
-  const offers = chosenIndices.map((tplIdx, offset) => createOrder(startId + offset, reputation, tplIdx))
+  const offers = chosenIndices.map((tplIdx, offset) =>
+    createOrder(startId + offset, reputation, tplIdx, undefined, rng)
+  )
   return { offers, nextOrderSeq: startId + 3 }
 }
 
@@ -700,6 +744,190 @@ export function isBuildCompatibleWithPart(build: Build, part: Part): { ok: boole
   return { ok: true, reason: 'Sistemle uyumlu' }
 }
 
+export interface CompatibilityResult {
+  ok: boolean
+  reason: string
+  source?: 'build' | 'inventory'
+}
+
+export function getEffectiveCompatibility(
+  build: Build,
+  inventory: Record<string, number>,
+  part: Part
+): CompatibilityResult {
+  const base = isBuildCompatibleWithPart(build, part)
+  if (!base.ok) return { ...base, source: 'build' }
+
+  const invParts = Object.entries(inventory)
+    .filter(([, qty]) => qty > 0)
+    .map(([id]) => parts[id])
+    .filter((p): p is Part => Boolean(p))
+
+  const invBoards = !build.board ? invParts.filter((p) => p.slot === 'board') : []
+  const invCpus = !build.cpu ? invParts.filter((p) => p.slot === 'cpu') : []
+  const hasMountedRam = ramSlots.some((s) => Boolean(build[s]))
+  const invRams = !hasMountedRam ? invParts.filter((p) => p.slot === 'ram') : []
+
+  const boardSockets = Array.from(new Set(invBoards.map((b) => b.socket).filter(Boolean)))
+  const boardDdrs = Array.from(new Set(invBoards.map((b) => b.ddr).filter(Boolean)))
+  const cpuSockets = Array.from(new Set(invCpus.map((c) => c.socket).filter(Boolean)))
+  const ramDdrs = Array.from(new Set(invRams.map((r) => r.ddr).filter(Boolean)))
+
+  if (part.slot === 'cpu' && boardSockets.length === 1 && part.socket && part.socket !== boardSockets[0]) {
+    return {
+      ok: false,
+      reason: `Envanterdeki anakart (${boardSockets[0]}) ile uyumsuz — ${part.socket} soket.`,
+      source: 'inventory',
+    }
+  }
+
+  if (part.slot === 'ram' && boardDdrs.length === 1 && part.ddr && part.ddr !== boardDdrs[0]) {
+    return {
+      ok: false,
+      reason: `Envanterdeki anakart ${boardDdrs[0]} destekliyor — bu modül ${part.ddr}.`,
+      source: 'inventory',
+    }
+  }
+
+  if (part.slot === 'board') {
+    if (cpuSockets.length === 1 && part.socket && part.socket !== cpuSockets[0]) {
+      return {
+        ok: false,
+        reason: `Envanterdeki işlemci (${cpuSockets[0]}) ile uyumsuz — ${part.socket} anakart.`,
+        source: 'inventory',
+      }
+    }
+    if (ramDdrs.length === 1 && part.ddr && part.ddr !== ramDdrs[0]) {
+      const invCpuRequiresThisDdr =
+        cpuSockets.length === 1 &&
+        part.socket === cpuSockets[0] &&
+        !catalog.some((c) => c.slot === 'board' && c.socket === cpuSockets[0] && c.ddr === ramDdrs[0])
+      if (!invCpuRequiresThisDdr) {
+        return {
+          ok: false,
+          reason: `Envanterdeki bellek (${ramDdrs[0]}) ile uyumsuz — ${part.ddr} anakart.`,
+          source: 'inventory',
+        }
+      }
+    }
+  }
+
+  return { ok: true, reason: base.reason }
+}
+
+export interface OrderChecklistItem {
+  label: string
+  state: 'ok' | 'inv' | 'pending'
+  cat?: PartCategory
+}
+
+export function evaluateOrderChecklist(game: Game, order: Order = activeOrder(game)): OrderChecklistItem[] {
+  const req = order.requirements
+  const ramInfo = analyzeRam(game.build)
+
+  const invEntries = Object.entries(game.inventory)
+    .filter(([, q]) => q > 0)
+    .map(([id, qty]) => ({ part: parts[id], qty }))
+    .filter((x): x is { part: Part; qty: number } => Boolean(x.part))
+
+  const items: OrderChecklistItem[] = [
+    {
+      label: `UstaBench ≥ ${fmt(order.minimum)}`,
+      state: game.benchmark && game.benchmark.psuOk && game.benchmark.score >= order.minimum ? 'ok' : 'pending',
+    },
+  ]
+
+  const mountedBoard = game.build.board ? parts[game.build.board] : null
+  const mountedRamParts = ramSlots.map((s) => parts[game.build[s] ?? '']).filter((p): p is Part => Boolean(p))
+  const invBoardDdrs = !mountedBoard
+    ? Array.from(
+        new Set(
+          invEntries
+            .filter((x) => x.part.slot === 'board')
+            .map((x) => x.part.ddr)
+            .filter((d): d is 'DDR4' | 'DDR5' => Boolean(d))
+        )
+      )
+    : []
+  const targetDdrs: Array<'DDR4' | 'DDR5'> = mountedBoard?.ddr
+    ? [mountedBoard.ddr]
+    : invBoardDdrs.length > 0
+    ? invBoardDdrs
+    : ['DDR4', 'DDR5']
+
+  const maxSticksAndGbForDdr = (ddr: 'DDR4' | 'DDR5') => {
+    const stickCapacities: number[] = []
+    for (const p of mountedRamParts) {
+      if (p.ddr === ddr) stickCapacities.push(p.ramGb ?? 0)
+    }
+    for (const entry of invEntries) {
+      if (entry.part.slot === 'ram' && entry.part.ddr === ddr) {
+        const cap = entry.part.ramGb ?? 0
+        for (let i = 0; i < entry.qty; i++) {
+          stickCapacities.push(cap)
+        }
+      }
+    }
+    stickCapacities.sort((a, b) => b - a)
+    const installable = stickCapacities.slice(0, ramSlots.length)
+    return {
+      stickCount: installable.length,
+      maxGb: installable.reduce((sum, gb) => sum + gb, 0),
+    }
+  }
+
+  if (req.requireDualChannel) {
+    const hasCompatibleDualInInv = targetDdrs.some((ddr) => maxSticksAndGbForDdr(ddr).stickCount >= 2)
+    items.push({
+      label: 'Çift Kanal RAM',
+      state: ramInfo.isDualChannel ? 'ok' : hasCompatibleDualInInv ? 'inv' : 'pending',
+      cat: 'ram',
+    })
+  }
+
+  if (req.minRamGb) {
+    const hasCompatibleRamGbInInv = targetDdrs.some((ddr) => maxSticksAndGbForDdr(ddr).maxGb >= req.minRamGb!)
+    items.push({
+      label: `Min ${req.minRamGb} GB RAM`,
+      state: ramInfo.totalGb >= req.minRamGb ? 'ok' : hasCompatibleRamGbInInv ? 'inv' : 'pending',
+      cat: 'ram',
+    })
+  }
+
+  if (req.gpuBrand) {
+    const mountedGpu = game.build.gpu ? parts[game.build.gpu] : null
+    const invGpu = invEntries.some((x) => x.part.slot === 'gpu' && x.part.gpuBrand === req.gpuBrand)
+    items.push({
+      label: `${req.gpuBrand} GPU`,
+      state: mountedGpu?.gpuBrand === req.gpuBrand ? 'ok' : invGpu ? 'inv' : 'pending',
+      cat: 'gpu',
+    })
+  }
+
+  if (req.minStorageGb) {
+    const mountedSsd = game.build.ssd ? parts[game.build.ssd] : null
+    const invSsd = invEntries.some((x) => x.part.slot === 'ssd' && (x.part.storageGb ?? 0) >= req.minStorageGb!)
+    const capLabel = req.minStorageGb >= 1000 ? `${req.minStorageGb / 1000} TB SSD` : `${req.minStorageGb} GB SSD`
+    items.push({
+      label: `Min ${capLabel}`,
+      state: (mountedSsd?.storageGb ?? 0) >= req.minStorageGb ? 'ok' : invSsd ? 'inv' : 'pending',
+      cat: 'ssd',
+    })
+  }
+
+  if (req.requireLiquidCooling) {
+    const mountedCooler = game.build.cooler ? parts[game.build.cooler] : null
+    const invLiquid = invEntries.some((x) => x.part.slot === 'cooler' && Boolean(x.part.isLiquid))
+    items.push({
+      label: 'Sıvı Soğutma',
+      state: mountedCooler?.isLiquid ? 'ok' : invLiquid ? 'inv' : 'pending',
+      cat: 'cooler',
+    })
+  }
+
+  return items
+}
+
 export function issue(game: Game, id: string, target: Slot): string {
   const part = parts[id]
   const build = game.build
@@ -1027,7 +1255,10 @@ export function apply(game: Game, action: Action): Game {
       const profit = order.budget - cost
       const newRep = game.reputation + 1
       const remainingOffers = game.offers.filter((o) => o.id !== order.id)
-      const replacement = createOrder(game.nextOrderSeq, newRep)
+      const activeTemplateIds = remainingOffers
+        .map((o) => getOrderTemplateId(o))
+        .filter((x): x is string => Boolean(x))
+      const replacement = createOrder(game.nextOrderSeq, newRep, undefined, activeTemplateIds)
       const nextOffers = [...remainingOffers, replacement]
 
       return {

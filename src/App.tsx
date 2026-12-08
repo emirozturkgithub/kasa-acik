@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { catalog, fmt, labels, money, parts, ramSlots, slots, type Part } from './catalog'
+import { catalog, fmt, labels, money, parts, ramSlots } from './catalog'
 import {
   activeOrder,
   analyzeRam,
@@ -8,6 +8,7 @@ import {
   canTest,
   checkOrderRequirements,
   evaluateBuild,
+  evaluateOrderChecklist,
   getShopLevel,
   type Action,
   type Game,
@@ -68,74 +69,7 @@ function Ticket({ g, onOpenOrders }: { g: Game; onOpenOrders: () => void }) {
   const order = activeOrder(g)
   const cost = buildCost(g.build)
   const profit = order.budget - cost
-  const ramInfo = analyzeRam(g.build)
-  const req = order.requirements
-
-  const mountedCounts: Record<string, number> = {}
-  for (const s of slots) {
-    const id = g.build[s]
-    if (id) mountedCounts[id] = (mountedCounts[id] ?? 0) + 1
-  }
-  const invEntries = Object.entries(g.inventory)
-    .filter(([, q]) => q > 0)
-    .map(([id, qty]) => ({ part: parts[id], qty }))
-    .filter((x): x is { part: Part; qty: number } => Boolean(x.part))
-
-  const reqChips: Array<{ label: string; state: 'ok' | 'inv' | 'pending' }> = [
-    {
-      label: `UstaBench ≥ ${fmt(order.minimum)}`,
-      state: g.benchmark && g.benchmark.psuOk && g.benchmark.score >= order.minimum ? 'ok' : 'pending',
-    },
-  ]
-  if (req.requireDualChannel) {
-    const hasInvPair = invEntries.some(
-      (x) => x.part.slot === 'ram' && x.qty + (mountedCounts[x.part.id] ?? 0) >= 2
-    )
-    reqChips.push({
-      label: 'Çift Kanal RAM',
-      state: ramInfo.isDualChannel ? 'ok' : hasInvPair ? 'inv' : 'pending',
-    })
-  }
-  if (req.minRamGb) {
-    const boardDdr = g.build.board ? parts[g.build.board]?.ddr : undefined
-    const invRamGb = invEntries
-      .filter((x) => x.part.slot === 'ram' && (!boardDdr || x.part.ddr === boardDdr))
-      .reduce((sum, x) => sum + (x.part.ramGb ?? 0) * x.qty, 0)
-    reqChips.push({
-      label: `Min ${req.minRamGb} GB RAM`,
-      state:
-        ramInfo.totalGb >= req.minRamGb
-          ? 'ok'
-          : ramInfo.totalGb + invRamGb >= req.minRamGb
-          ? 'inv'
-          : 'pending',
-    })
-  }
-  if (req.gpuBrand) {
-    const mountedGpu = g.build.gpu ? parts[g.build.gpu] : null
-    const invGpu = invEntries.some((x) => x.part.slot === 'gpu' && x.part.gpuBrand === req.gpuBrand)
-    reqChips.push({
-      label: `${req.gpuBrand} GPU`,
-      state: mountedGpu?.gpuBrand === req.gpuBrand ? 'ok' : invGpu ? 'inv' : 'pending',
-    })
-  }
-  if (req.minStorageGb) {
-    const mountedSsd = g.build.ssd ? parts[g.build.ssd] : null
-    const invSsd = invEntries.some((x) => x.part.slot === 'ssd' && (x.part.storageGb ?? 0) >= req.minStorageGb!)
-    const capLabel = req.minStorageGb >= 1000 ? `${req.minStorageGb / 1000} TB SSD` : `${req.minStorageGb} GB SSD`
-    reqChips.push({
-      label: `Min ${capLabel}`,
-      state: (mountedSsd?.storageGb ?? 0) >= req.minStorageGb ? 'ok' : invSsd ? 'inv' : 'pending',
-    })
-  }
-  if (req.requireLiquidCooling) {
-    const mountedCooler = g.build.cooler ? parts[g.build.cooler] : null
-    const invLiquid = invEntries.some((x) => x.part.slot === 'cooler' && Boolean(x.part.isLiquid))
-    reqChips.push({
-      label: 'Sıvı Soğutma',
-      state: mountedCooler?.isLiquid ? 'ok' : invLiquid ? 'inv' : 'pending',
-    })
-  }
+  const reqChips = evaluateOrderChecklist(g, order)
 
   return (
     <div className="ticket ws-order-panel">
@@ -237,16 +171,17 @@ export default function App() {
   const game = mode === 'sandbox' ? sandboxGame : careerGame
   const live = useRef(game)
   live.current = game
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+  const writableRef = useRef({ career: careerWritable, sandbox: sandboxWritable })
+  writableRef.current = { career: careerWritable, sandbox: sandboxWritable }
   const writable = mode === 'sandbox' ? sandboxWritable : careerWritable
   const warning = mode === 'sandbox' ? sandboxWarning : careerWarning
 
-  const notify = useCallback(
-    (text: string, bad = true) => {
-      setNotice((prev) => ({ text, bad, num: prev.num + 1 }))
-      if (bad) playSound('error', settings)
-    },
-    [settings]
-  )
+  const notify = useCallback((text: string, bad = true) => {
+    setNotice((prev) => ({ text, bad, num: prev.num + 1 }))
+    if (bad) playSound('error', settingsRef.current)
+  }, [])
 
   useEffect(() => {
     if (!notice.text || toastPaused) return
@@ -290,7 +225,7 @@ export default function App() {
         live.current = next
         if (next.mode === 'sandbox') {
           setSandboxGame(next)
-          if (sandboxWritable) {
+          if (writableRef.current.sandbox) {
             try {
               save(next)
               setSandboxWarning('')
@@ -300,7 +235,7 @@ export default function App() {
           }
         } else {
           setCareerGame(next)
-          if (careerWritable) {
+          if (writableRef.current.career) {
             try {
               save(next)
               setCareerWarning('')
@@ -310,14 +245,15 @@ export default function App() {
           }
         }
 
-        if (a.type === 'install') playSound('mount', settings)
-        else if (a.type === 'remove' || a.type === 'clearBuild') playSound('remove', settings)
-        else if (a.type === 'paste') playSound('paste', settings)
-        else if (a.type === 'buy' || a.type === 'return' || a.type === 'rescue') playSound('buy', settings)
-        else if (a.type === 'togglePower') playSound('power', settings)
-        else if (a.type === 'test') playSound('bench', settings)
-        else if (a.type === 'sell') playSound('sell', settings)
-        else playSound('click', settings)
+        const curSettings = settingsRef.current
+        if (a.type === 'install') playSound('mount', curSettings)
+        else if (a.type === 'remove' || a.type === 'clearBuild') playSound('remove', curSettings)
+        else if (a.type === 'paste') playSound('paste', curSettings)
+        else if (a.type === 'buy' || a.type === 'return' || a.type === 'rescue') playSound('buy', curSettings)
+        else if (a.type === 'togglePower') playSound('power', curSettings)
+        else if (a.type === 'test') playSound('bench', curSettings)
+        else if (a.type === 'sell') playSound('sell', curSettings)
+        else playSound('click', curSettings)
 
         notify(msg, false)
         return true
@@ -326,7 +262,7 @@ export default function App() {
         return false
       }
     },
-    [careerWritable, sandboxWritable, settings, notify]
+    [notify]
   )
 
   const handleResetMode = (targetMode: GameMode) => {

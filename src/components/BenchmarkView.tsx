@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmt, labels, parts, ramSlots, slots } from '../catalog'
 import { activeOrder, canTest, evaluateBuild, missingSlots, type Action, type Game } from '../game'
 import { Icon } from './Icons'
@@ -16,6 +16,8 @@ export function BenchmarkView({
 }) {
   const [running, setRunning] = useState(false)
   const [progress, setProgress] = useState(0)
+  const actRef = useRef(act)
+  actRef.current = act
 
   const order = activeOrder(game)
   const isSandbox = game.mode === 'sandbox'
@@ -35,24 +37,32 @@ export function BenchmarkView({
     const duration = reduced ? 240 : 900
     const start = performance.now()
     let raf = 0
+    let cancelled = false
+    let completed = false
 
     const tick = (now: number) => {
+      if (cancelled) return
       const pct = Math.min(100, ((now - start) / duration) * 100)
       setProgress(pct)
       if (pct < 100) {
         raf = requestAnimationFrame(tick)
-      } else {
+      } else if (!completed) {
+        completed = true
         setRunning(false)
-        act({ type: 'test' }, 'UstaBench stres testi tamamlandı.')
+        actRef.current({ type: 'test' }, 'UstaBench stres testi tamamlandı.')
       }
     }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [running, act])
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(raf)
+    }
+  }, [running])
 
   const startTest = () => {
+    if (running) return
     if (!ready || !liveEval.psuOk) {
-      act({ type: 'test' }, 'UstaBench stres testi tamamlandı.')
+      actRef.current({ type: 'test' }, 'UstaBench stres testi tamamlandı.')
       return
     }
     setProgress(0)

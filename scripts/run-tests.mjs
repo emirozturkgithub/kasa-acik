@@ -11,6 +11,7 @@ const entry = `
 import { runGameTests } from './src/game.test.ts'
 import { runStorageTests } from './src/storage.test.ts'
 import { runTrainingTests } from './src/training.test.ts'
+import { runResourceTests } from './src/resources.test.ts'
 
 runGameTests()
 console.log('✓ game.test.ts passed')
@@ -18,6 +19,8 @@ runStorageTests()
 console.log('✓ storage.test.ts passed')
 runTrainingTests()
 console.log('✓ training.test.ts passed')
+runResourceTests()
+console.log('✓ resources.test.ts passed')
 `
 
 await esbuild.build({

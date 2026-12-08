@@ -1,4 +1,5 @@
 import { eq, ok, throws } from './testAssert'
+import { parts } from './catalog'
 import {
   activeOrder,
   analyzeRam,
@@ -6,11 +7,17 @@ import {
   buildCost,
   canRescue,
   checkOrderRequirements,
+  createOrder,
   evaluateBuild,
+  evaluateOrderChecklist,
   evaluatePowerState,
+  getEffectiveCompatibility,
+  getOrderTemplateId,
   newGame,
   type Game,
+  type Order,
 } from './game'
+import { isValidGame } from './storage'
 
 type InstallSlot = Extract<Parameters<typeof apply>[1], { type: 'install' }>['slot']
 
@@ -311,5 +318,212 @@ export function runGameTests() {
     eq(canRescue(broke), true)
     const rescued = apply(broke, { type: 'rescue' })
     eq(rescued.balance, 23000)
+  }
+
+  // 12. F-03: Deterministic replacement offer uniqueness across rep 0/1/2, repeated deliveries, legacy saves & exhausted pool
+  {
+    const rngSamples = [0, 0.15, 0.34, 0.5, 0.72, 0.999]
+
+    // Rep 0: 3 eligible templates; excluding 2 active leaves exactly 1 unique template deterministically
+    for (const r of rngSamples) {
+      const rep0 = createOrder(10, 0, undefined, ['gaming_1080p', 'esports_dual'], () => r)
+      eq(getOrderTemplateId(rep0), 'video_editing_4k', `Rep 0 replacement must pick sole unused template (rng=${r})`)
+    }
+
+    // Rep 1: 4 eligible templates; excluding 2 active must NEVER return either active template
+    for (const r of rngSamples) {
+      const active = ['esports_dual', 'video_editing_4k']
+      const rep1 = createOrder(11, 1, undefined, active, () => r)
+      const tid = getOrderTemplateId(rep1)
+      ok(tid && !active.includes(tid), `Rep 1 replacement duplicated active template: ${String(tid)}`)
+    }
+
+    // Rep 2: 5 eligible templates; excluding 2 active must NEVER return either active template
+    for (const r of rngSamples) {
+      const active = ['gaming_1080p', 'stream_design_nv']
+      const rep2 = createOrder(12, 2, undefined, active, () => r)
+      const tid = getOrderTemplateId(rep2)
+      ok(tid && !active.includes(tid), `Rep 2 replacement duplicated active template: ${String(tid)}`)
+    }
+
+    // Exhausted unique pool fallback: all 3 rep-0 templates already active -> falls back safely to eligible pool
+    for (const r of rngSamples) {
+      const exhausted = createOrder(
+        13,
+        0,
+        undefined,
+        ['gaming_1080p', 'esports_dual', 'video_editing_4k'],
+        () => r
+      )
+      ok(
+        ['gaming_1080p', 'esports_dual', 'video_editing_4k'].includes(getOrderTemplateId(exhausted) ?? ''),
+        'Exhausted pool must safely fall back to eligible templates'
+      )
+    }
+
+    // Legacy save compatibility: orders lacking templateId still deduplicate via purpose fallback & stay valid
+    let legacyGame = newGame('career')
+    legacyGame = {
+      ...legacyGame,
+      balance: 200000,
+      offers: legacyGame.offers.map(({ templateId: _stripped, ...rest }) => rest as Order),
+    }
+    eq(isValidGame(legacyGame), true, 'Legacy save without templateId must remain valid')
+    eq(getOrderTemplateId(legacyGame.offers[0]), 'gaming_1080p')
+    eq(getOrderTemplateId(legacyGame.offers[1]), 'esports_dual')
+    eq(getOrderTemplateId(legacyGame.offers[2]), 'video_editing_4k')
+
+    // Repeated deliveries (5 consecutive sales from legacy save): always 3 offers, all unique templates, balance & rep preserved
+    let g = legacyGame
+    for (let saleIdx = 0; saleIdx < 5; saleIdx++) {
+      const targetOrder = g.offers[0]
+      const balBefore = g.balance
+      const repBefore = g.reputation
+      // Build high-end rig meeting every possible order requirement (64GB dual DDR5, NVIDIA, 2TB SSD, liquid cooling)
+      g = apply(g, { type: 'selectOffer', orderId: targetOrder.id })
+      g = buyAndInstall(g, 'o11', 'case')
+      g = buyAndInstall(g, 'vx1000', 'psu')
+      g = buyAndInstall(g, 'b650', 'board')
+      g = buyAndInstall(g, 'r7800', 'cpu')
+      g = apply(g, { type: 'paste' })
+      g = buyAndInstall(g, 'aio240', 'cooler')
+      g = buyAndInstall(g, 'd5_32', 'ramA2')
+      g = buyAndInstall(g, 'd5_32', 'ramB2')
+      g = buyAndInstall(g, 'rtx4070ti', 'gpu')
+      g = buyAndInstall(g, 's990', 'ssd')
+      const expectedCost = buildCost(g.build)
+      g = apply(g, { type: 'test' })
+      g = apply(g, { type: 'sell' })
+
+      eq(g.offers.length, 3, `Offer count must remain 3 after sale #${saleIdx + 1}`)
+      eq(g.reputation, repBefore + 1, 'Reputation must increment by 1 on delivery')
+      eq(g.balance, balBefore - expectedCost + targetOrder.budget, 'Economic balance formula must stay exact')
+      eq(isValidGame(g), true, 'Game state after sale must pass storage validation')
+
+      const ids = g.offers.map((o) => getOrderTemplateId(o))
+      eq(new Set(ids).size, 3, `Active offers must have 3 unique templates after sale #${saleIdx + 1}: ${ids.join(', ')}`)
+    }
+  }
+
+  // 13. F-04: DDR4/DDR5 compatibility filtering & shared order checklist accuracy
+  {
+    const dual32Order: Order = {
+      id: 99,
+      templateId: 'video_editing_4k',
+      customer: 'Test Müşteri',
+      purpose: 'Video Kurgu İstasyonu',
+      budget: 27500,
+      minimum: 6100,
+      note: 'Test',
+      requirements: { requireDualChannel: true, minRamGb: 32, minStorageGb: 1000 },
+    }
+    const dual64Order: Order = {
+      ...dual32Order,
+      id: 100,
+      requirements: { requireDualChannel: true, minRamGb: 64 },
+    }
+    const baseGame: Game = { ...newGame('career'), offers: [dual32Order], activeOrderId: dual32Order.id }
+
+    const chipState = (g: Game, labelPrefix: string, order: Order = dual32Order) =>
+      evaluateOrderChecklist(g, order).find((c) => c.label.startsWith(labelPrefix))?.state
+
+    // (a) Empty inventory -> pending checklist, all catalog parts compatible
+    eq(chipState(baseGame, 'Çift Kanal RAM'), 'pending')
+    eq(chipState(baseGame, 'Min 32 GB RAM'), 'pending')
+    eq(getEffectiveCompatibility({}, {}, parts.b550).ok, true)
+    eq(getEffectiveCompatibility({}, {}, parts.b650).ok, true)
+    eq(getEffectiveCompatibility({}, {}, parts.d4_16).ok, true)
+    eq(getEffectiveCompatibility({}, {}, parts.d5_16).ok, true)
+
+    // (b) Installed DDR4 board + DDR5-only inventory -> must stay pending, DDR5 RAM incompatible
+    const ddr4BoardDdr5Inv: Game = {
+      ...baseGame,
+      build: { case: 's2', board: 'b550' },
+      inventory: { d5_16: 2 },
+    }
+    eq(chipState(ddr4BoardDdr5Inv, 'Çift Kanal RAM'), 'pending')
+    eq(chipState(ddr4BoardDdr5Inv, 'Min 32 GB RAM'), 'pending')
+    eq(getEffectiveCompatibility(ddr4BoardDdr5Inv.build, ddr4BoardDdr5Inv.inventory, parts.d5_16).ok, false)
+    eq(getEffectiveCompatibility(ddr4BoardDdr5Inv.build, ddr4BoardDdr5Inv.inventory, parts.d5_16).source, 'build')
+    eq(getEffectiveCompatibility(ddr4BoardDdr5Inv.build, ddr4BoardDdr5Inv.inventory, parts.d4_16).ok, true)
+
+    // (c) Installed DDR5 board + DDR4-only inventory -> must stay pending (fixes original F-04 false "(Stokta)")
+    const ddr5BoardDdr4Inv: Game = {
+      ...baseGame,
+      build: { case: 'o11', board: 'b650' },
+      inventory: { d4_16: 2 },
+    }
+    eq(chipState(ddr5BoardDdr4Inv, 'Çift Kanal RAM'), 'pending')
+    eq(chipState(ddr5BoardDdr4Inv, 'Min 32 GB RAM'), 'pending')
+    eq(getEffectiveCompatibility(ddr5BoardDdr4Inv.build, ddr5BoardDdr4Inv.inventory, parts.d4_16).ok, false)
+    eq(getEffectiveCompatibility(ddr5BoardDdr4Inv.build, ddr5BoardDdr4Inv.inventory, parts.d5_16).ok, true)
+
+    // (d) No board mounted + DDR4-only RAM in inventory -> DDR5 board flagged incompatible (inventory), DDR4 board compatible
+    eq(getEffectiveCompatibility({}, { d4_16: 2 }, parts.b650).ok, false)
+    eq(getEffectiveCompatibility({}, { d4_16: 2 }, parts.b650).source, 'inventory')
+    eq(getEffectiveCompatibility({}, { d4_16: 2 }, parts.b550).ok, true)
+
+    // (e) Mixed DDR4 + DDR5 inventory (no board mounted):
+    //     - Must NOT falsely reject either DDR4 or DDR5 motherboard
+    //     - 1x16 DDR4 + 1x16 DDR5 cannot combine to satisfy dual-channel or 32 GB!
+    eq(getEffectiveCompatibility({}, { d4_16: 1, d5_16: 1 }, parts.b550).ok, true)
+    eq(getEffectiveCompatibility({}, { d4_16: 1, d5_16: 1 }, parts.b650).ok, true)
+    const mixedOneEach: Game = { ...baseGame, inventory: { d4_16: 1, d5_16: 1 } }
+    eq(chipState(mixedOneEach, 'Çift Kanal RAM'), 'pending')
+    eq(chipState(mixedOneEach, 'Min 32 GB RAM'), 'pending')
+
+    // Mixed inventory where DDR4 has 2x16 GB + unrelated 1x16 DDR5 -> DDR4 satisfies both requirements
+    const mixedValidDdr4: Game = { ...baseGame, inventory: { d4_16: 2, d5_16: 1 } }
+    eq(chipState(mixedValidDdr4, 'Çift Kanal RAM'), 'inv')
+    eq(chipState(mixedValidDdr4, 'Min 32 GB RAM'), 'inv')
+
+    // (f) Compatible dual-channel quantities: 1 mounted + 1 compatible in inv = inv; 1 total = pending
+    const oneMountedOneInv: Game = {
+      ...baseGame,
+      build: { case: 'o11', board: 'b650', ramA2: 'd5_16' },
+      inventory: { d5_16: 1 },
+    }
+    eq(chipState(oneMountedOneInv, 'Çift Kanal RAM'), 'inv')
+    eq(chipState(oneMountedOneInv, 'Min 32 GB RAM'), 'inv')
+    const oneMountedNoneInv: Game = {
+      ...baseGame,
+      build: { case: 'o11', board: 'b650', ramA2: 'd5_16' },
+      inventory: { d4_16: 2 },
+    }
+    eq(chipState(oneMountedNoneInv, 'Çift Kanal RAM'), 'pending')
+    eq(chipState(oneMountedNoneInv, 'Min 32 GB RAM'), 'pending')
+
+    // (g) Motherboard 4-DIMM slot capacity limit: 8x8 GB DDR4 = 64 GB raw, but max 4 slots = 32 GB < 64 GB!
+    const eightSmallSticks: Game = {
+      ...baseGame,
+      build: { case: 's2', board: 'b550' },
+      inventory: { d4_8: 8 },
+    }
+    eq(chipState(eightSmallSticks, 'Min 64 GB RAM', dual64Order), 'pending')
+    const fourSixteenSticks: Game = {
+      ...baseGame,
+      build: { case: 's2', board: 'b550' },
+      inventory: { d4_16: 4 },
+    }
+    eq(chipState(fourSixteenSticks, 'Min 64 GB RAM', dual64Order), 'inv')
+
+    // (h) Inventory-only motherboard vs multiple inventory boards + AM5 CPU upgrade with leftover DDR4 RAM
+    const invDdr5BoardOnly: Game = { ...baseGame, inventory: { b650: 1, d4_16: 2 } }
+    eq(chipState(invDdr5BoardOnly, 'Çift Kanal RAM'), 'pending')
+    eq(getEffectiveCompatibility({}, { b650: 1, b760: 1 }, parts.d4_16).ok, false) // both inv boards are DDR5
+    eq(getEffectiveCompatibility({}, { b550: 1, b650: 1 }, parts.d4_16).ok, true) // mixed inv boards allow both
+    eq(getEffectiveCompatibility({}, { b550: 1, b650: 1 }, parts.d5_16).ok, true)
+    eq(getEffectiveCompatibility({}, { r7800: 1, d4_16: 2 }, parts.b650).ok, true) // AM5 CPU upgrade not blocked by leftover DDR4
+    eq(getEffectiveCompatibility({}, { r7800: 1, d4_16: 2 }, parts.b550).ok, false) // AM4 board incompatible with AM5 CPU
+
+    // (i) Shared checklist helper returns consistent deterministic structure for both Ticket and ShopView
+    const list1 = evaluateOrderChecklist(mixedValidDdr4, dual32Order)
+    const list2 = evaluateOrderChecklist(mixedValidDdr4)
+    eq(list1.length, list2.length)
+    for (let i = 0; i < list1.length; i++) {
+      eq(list1[i].label, list2[i].label)
+      eq(list1[i].state, list2[i].state)
+      eq(list1[i].cat, list2[i].cat)
+    }
   }
 }
