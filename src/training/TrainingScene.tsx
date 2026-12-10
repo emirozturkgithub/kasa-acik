@@ -4,11 +4,12 @@ import * as T from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import {
   collectAnimatedNodes,
+  createPerfChannel,
   isPerfOverlayEnabled,
   PerfBadge,
   PerfProbe,
   usePageVisible,
-  type PerfSnapshot,
+  type PerfChannel,
 } from '../sceneUtils'
 import { getGraphicsConfig, type GraphicsPresetConfig, type Settings } from '../storage'
 import {
@@ -614,8 +615,7 @@ function TrainingWorld({
   cameraFocus,
   headerLabelsRef,
   raycastRef,
-  perfEnabled,
-  onPerfSample,
+  perfChannel,
   onContextLost,
   onSceneClick,
   onAimPaste,
@@ -636,8 +636,7 @@ function TrainingWorld({
   cameraFocus: { preset: CameraPreset; seq: number } | null
   headerLabelsRef: React.MutableRefObject<HeaderLabelRefs>
   raycastRef: React.MutableRefObject<TrainingRaycastApi | null>
-  perfEnabled: boolean
-  onPerfSample: (snap: PerfSnapshot) => void
+  perfChannel: PerfChannel | null
   onContextLost: () => void
   onSceneClick: (ev: TrainingClickEvent) => void
   onAimPaste: (x: number, y: number) => void
@@ -1168,7 +1167,7 @@ function TrainingWorld({
       })}
 
       <gridHelper args={[16, gfx.gridDivisions, '#375366', '#213445']} position={[1.8, -1.732, 0]} />
-      {perfEnabled && <PerfProbe onSample={onPerfSample} />}
+      {perfChannel && <PerfProbe channel={perfChannel} />}
     </>
   )
 }
@@ -1217,12 +1216,11 @@ export function TrainingScene({
   const [contextLost, setContextLost] = useState(false)
   const [hoveredDropPart, setHoveredDropPart] = useState(false)
   const [hoveredDropHeader, setHoveredDropHeader] = useState<HeaderId | null>(null)
-  const [perfSnap, setPerfSnap] = useState<PerfSnapshot | null>(null)
   const headerLabelsRef = useRef<HeaderLabelRefs>({})
   const raycastRef = useRef<TrainingRaycastApi | null>(null)
 
   const pageVisible = usePageVisible()
-  const perfEnabled = useMemo(isPerfOverlayEnabled, [])
+  const perfChannel = useMemo(() => (isPerfOverlayEnabled() ? createPerfChannel() : null), [])
   const gfx = useMemo(() => getGraphicsConfig(settings.graphicsQuality), [settings.graphicsQuality])
   const handleContextLost = useCallback(() => setContextLost(true), [])
 
@@ -1354,8 +1352,7 @@ export function TrainingScene({
             cameraFocus={cameraFocus}
             headerLabelsRef={headerLabelsRef}
             raycastRef={raycastRef}
-            perfEnabled={perfEnabled}
-            onPerfSample={setPerfSnap}
+            perfChannel={perfChannel}
             onContextLost={handleContextLost}
             onSceneClick={onSceneClick}
             onAimPaste={onAimPaste}
@@ -1364,7 +1361,7 @@ export function TrainingScene({
         </Canvas>
       )}
 
-      {perfEnabled && <PerfBadge snap={perfSnap} />}
+      {perfChannel && <PerfBadge channel={perfChannel} />}
 
       {showCableLabels &&
         activeHeaders.map((h) => {

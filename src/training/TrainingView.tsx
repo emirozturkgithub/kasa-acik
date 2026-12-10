@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '../components/Icons'
+import { usePerfCommitCounter } from '../sceneUtils'
 import { playSound } from '../sound'
 import { type Settings, type ThemeId } from '../storage'
 import { BiosOverlay } from './BiosOverlay'
@@ -73,6 +74,7 @@ export function TrainingView({
   theme?: ThemeId
   onChangeTheme?: (t: ThemeId) => void
 }) {
+  usePerfCommitCounter('train')
   const [state, setState] = useState<TrainingState>(loadTraining)
   const liveState = useRef(state)
   liveState.current = state

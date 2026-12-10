@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {
   CABLES,
   HEADERS,
@@ -950,6 +951,19 @@ export function buildConnectedCablesGroup(cables: Record<CableId, { connected: b
     }
   }
   return g
+}
+
+export function createScrewSlotCrossGeometry(): T.BufferGeometry {
+  const h = new T.BoxGeometry(0.054, 0.012, 0.008)
+  const v = new T.BoxGeometry(0.012, 0.054, 0.008)
+  const merged = mergeGeometries([h, v], false)
+  h.dispose()
+  v.dispose()
+  if (!merged) {
+    throw new Error('Failed to merge screw slot geometries')
+  }
+  merged.userData.shared = true
+  return merged
 }
 
 export function disposeTrainingGroup(root: T.Object3D) {

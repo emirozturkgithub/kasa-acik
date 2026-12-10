@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fmt, labels, parts, ramSlots, slots } from '../catalog'
 import { activeOrder, canTest, evaluateBuild, missingSlots, type Action, type Game } from '../game'
+import { isPerfOverlayEnabled, usePerfCommitCounter } from '../sceneUtils'
 import { Icon } from './Icons'
 
 export function BenchmarkView({
@@ -18,6 +19,10 @@ export function BenchmarkView({
   const [progress, setProgress] = useState(0)
   const actRef = useRef(act)
   actRef.current = act
+  const perfEnabled = useMemo(isPerfOverlayEnabled, [])
+  const benchCommitsRef = useRef(0)
+  if (perfEnabled) benchCommitsRef.current += 1
+  usePerfCommitCounter('bench')
 
   const order = activeOrder(game)
   const isSandbox = game.mode === 'sandbox'
@@ -108,6 +113,11 @@ export function BenchmarkView({
 
   return (
     <section className="bench-view">
+      {perfEnabled && (
+        <div className="perf-hud" data-testid="bench-perf-hud" style={{ position: 'static', marginBottom: 8 }}>
+          <span>Bench Commits: <b>{benchCommitsRef.current}</b></span>
+        </div>
+      )}
       <div className="section-title bench-head">
         <div className="bench-head-left">
           <h1>UstaBench</h1>

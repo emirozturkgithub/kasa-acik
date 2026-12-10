@@ -35,12 +35,13 @@ import {
 } from './models'
 import {
   collectAnimatedNodes,
+  createPerfChannel,
   isPerfOverlayEnabled,
   PerfBadge,
   PerfProbe,
   usePageVisible,
   type AnimatedNodes,
-  type PerfSnapshot,
+  type PerfChannel,
 } from './sceneUtils'
 import { getGraphicsConfig, type GraphicsPresetConfig, type Settings } from './storage'
 import { Icon } from './components/Icons'
@@ -185,8 +186,7 @@ interface SceneProps {
   pinSlots: Slot[]
   pins: React.MutableRefObject<Pins>
   raycastRef: React.MutableRefObject<RaycastSlotFn | null>
-  perfEnabled: boolean
-  onPerfSample: (snap: PerfSnapshot) => void
+  perfChannel: PerfChannel | null
   onContextLost: () => void
   onInspectSlot: (slot: Slot | null) => void
   onHoverSlot: (slot: Slot | null) => void
@@ -208,8 +208,7 @@ function Scene({
   pinSlots,
   pins,
   raycastRef,
-  perfEnabled,
-  onPerfSample,
+  perfChannel,
   onContextLost,
   onInspectSlot,
   onHoverSlot,
@@ -616,7 +615,7 @@ function Scene({
       </mesh>
       <gridHelper args={[12, gfx.gridDivisions, '#375366', '#243747']} position={[0, -1.731, 0]} />
 
-      {perfEnabled && <PerfProbe onSample={onPerfSample} />}
+      {perfChannel && <PerfProbe channel={perfChannel} />}
     </>
   )
 }
@@ -650,7 +649,6 @@ export default function Workbench({
   const [inspected, setInspected] = useState<Slot | null>(null)
   const [lastInstalled, setLastInstalled] = useState<{ slot: Slot; at: number } | null>(null)
   const [contextLost, setContextLost] = useState(false)
-  const [perfSnap, setPerfSnap] = useState<PerfSnapshot | null>(null)
   const [leftOpen, setLeftOpen] = useState(true)
   const [rightOpen, setRightOpen] = useState(true)
   const [confirmClearBuild, setConfirmClearBuild] = useState(false)
@@ -698,7 +696,7 @@ export default function Workbench({
   }, [draggedPart])
 
   const pageVisible = usePageVisible()
-  const perfEnabled = useMemo(isPerfOverlayEnabled, [])
+  const perfChannel = useMemo(() => (isPerfOverlayEnabled() ? createPerfChannel() : null), [])
   const gfx = useMemo(() => getGraphicsConfig(settings.graphicsQuality), [settings.graphicsQuality])
 
   const pins = useRef<Pins>({})
@@ -1092,8 +1090,7 @@ export default function Workbench({
                 pinSlots={pinSlots}
                 pins={pins}
                 raycastRef={raycastRef}
-                perfEnabled={perfEnabled}
-                onPerfSample={setPerfSnap}
+                perfChannel={perfChannel}
                 onContextLost={handleContextLost}
                 onInspectSlot={setInspected}
                 onHoverSlot={setHoveredSlot}
@@ -1144,7 +1141,7 @@ export default function Workbench({
             </div>
           </div>
 
-          {perfEnabled && <PerfBadge snap={perfSnap} />}
+          {perfChannel && <PerfBadge channel={perfChannel} />}
 
           {pinSlots.map((s) => {
             const isMatch = Boolean(activePartId && !issue(game, activePartId, s))
