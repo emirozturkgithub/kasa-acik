@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { slotCategory, slots, type Slot } from './catalog'
 import type { Build } from './game'
+import { buildFixedPsuHarness, buildPsuRocker } from './psuDetails'
 
 export type XYZ = [number, number, number]
 
@@ -290,11 +291,9 @@ function addPsuRearPanel(g: T.Object3D, rearX: number, useInstancing: boolean, f
   const swY = 0.10 * yFlip
   const swZ = 0.195
   box(g, rearX - 0.012, swY, swZ, 0.022, 0.102, 0.145, '#1d2631')
-  const rocker = box(g, rearX - 0.022, swY, swZ, 0.018, 0.076, 0.115, '#2b3440')
-  rocker.rotation.y = 0.22
-  // Crisp I / O legends on rocker face
-  box(g, rearX - 0.033, swY, swZ - 0.030, 0.004, 0.034, 0.008, '#e2e8f0')
-  box(g, rearX - 0.026, swY, swZ + 0.030, 0.004, 0.028, 0.022, '#94a3b8')
+  const rocker = buildPsuRocker()
+  rocker.position.set(rearX - 0.025, swY, swZ)
+  g.add(rocker)
 }
 
 export function model(slot: Slot, id = '', useInstancing = true): T.Group {
@@ -751,15 +750,20 @@ export function model(slot: Slot, id = '', useInstancing = true): T.Group {
     bFan.rotation.x = Math.PI / 2
     bFan.position.set(-0.14, -0.32, 0)
     g.add(bFan)
-    // Modular cable connector panel on +X inner face
-    const modPorts = [
-      { x: 0.626, y: 0.14, z: -0.18 },
-      { x: 0.626, y: 0.14, z: 0.02 },
-      { x: 0.626, y: 0.14, z: 0.22 },
-      { x: 0.626, y: -0.10, z: -0.14 },
-      { x: 0.626, y: -0.10, z: 0.10 },
-    ]
-    instancedBoxes(g, 0.018, 0.11, 0.13, '#10161e', modPorts, useInstancing)
+    if (is750 || is1000) {
+      const modPorts = [
+        { x: 0.626, y: 0.14, z: -0.18 },
+        { x: 0.626, y: 0.14, z: 0.02 },
+        { x: 0.626, y: 0.14, z: 0.22 },
+        { x: 0.626, y: -0.10, z: -0.14 },
+        { x: 0.626, y: -0.10, z: 0.10 },
+      ]
+      instancedBoxes(g, 0.018, 0.11, 0.13, '#10161e', modPorts, useInstancing)
+    } else {
+      const harness = buildFixedPsuHarness()
+      harness.position.set(0.624, 0, -0.12)
+      g.add(harness)
+    }
     // Physically credible ATX rear panel on -X face (vent grille, IEC C14 inlet, I/O rocker switch, 4 mounting holes)
     addPsuRearPanel(g, -0.802, useInstancing, false)
   }

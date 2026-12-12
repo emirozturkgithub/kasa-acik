@@ -3,6 +3,7 @@ import { type Game, type GameMode } from '../game'
 import { THEMES, exportSaveJson, type GraphicsQuality, type Settings } from '../storage'
 import { Icon } from './Icons'
 import { Modal } from './Modal'
+import { ThemePicker } from './ThemePicker'
 
 export function SettingsModal({
   open,
@@ -144,22 +145,7 @@ export function SettingsModal({
                 <b>Arayüz Teması</b>
                 <small>{activeTheme?.desc}</small>
               </div>
-              <div className="quality-group" role="radiogroup" aria-label="Arayüz Teması">
-                {THEMES.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={settings.theme === t.id}
-                    data-testid={`theme-${t.id}`}
-                    className={settings.theme === t.id ? 'active' : ''}
-                    onClick={() => onUpdateSettings({ ...settings, theme: t.id })}
-                  >
-                    <i className="theme-btn-dot" style={{ background: t.swatch }} />
-                    {t.short}
-                  </button>
-                ))}
-              </div>
+              <ThemePicker theme={settings.theme} onChange={(theme) => onUpdateSettings({ ...settings, theme })} />
             </div>
           </section>
 

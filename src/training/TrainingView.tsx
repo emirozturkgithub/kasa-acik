@@ -1,4 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import benchPhoto from '../assets/training/bench.webp'
+import boardPhoto from '../assets/training/board.webp'
+import coolerPhoto from '../assets/training/cooler.webp'
+import cpuPhoto from '../assets/training/cpu.webp'
+import gpuPhoto from '../assets/training/gpu.webp'
+import hddPhoto from '../assets/training/hdd.webp'
+import psuPhoto from '../assets/training/psu.webp'
+import ramPhoto from '../assets/training/ram.webp'
+import ssdPhoto from '../assets/training/ssd.webp'
 import { Icon } from '../components/Icons'
 import { usePerfCommitCounter } from '../sceneUtils'
 import { playSound } from '../sound'
@@ -51,8 +60,31 @@ import {
   type TrainingState,
 } from './trainingEngine'
 import { loadTraining, resetTraining, saveTraining } from './trainingStorage'
+import './trainingWorkshop.css'
 
 type DrawerTab = 'parts' | 'screws' | 'cables'
+type TrainingAppearance = 'workshop' | 'classic'
+
+const APPEARANCE_KEY = 'kasa-acik.training.appearance'
+const partPhotos: Record<TrainingPartId, string> = {
+  board: boardPhoto,
+  cpu: cpuPhoto,
+  ram_a2: ramPhoto,
+  ram_b2: ramPhoto,
+  cooler: coolerPhoto,
+  ssd: ssdPhoto,
+  hdd: hddPhoto,
+  gpu: gpuPhoto,
+  psu: psuPhoto,
+}
+
+function loadAppearance(): TrainingAppearance {
+  try {
+    return localStorage.getItem(APPEARANCE_KEY) === 'classic' ? 'classic' : 'workshop'
+  } catch {
+    return 'workshop'
+  }
+}
 
 const CAMERA_GENERAL: CameraPreset = { pos: [1.6, 1.4, 7.6], target: [1.1, -0.35, 0] }
 const CAMERA_INTERIOR: CameraPreset = { pos: [-0.2, 0.45, 3.3], target: [-0.25, 0.3, -0.25] }
@@ -76,6 +108,8 @@ export function TrainingView({
 }) {
   usePerfCommitCounter('train')
   const [state, setState] = useState<TrainingState>(loadTraining)
+  const [appearance, setAppearance] = useState(loadAppearance)
+  const workshop = appearance === 'workshop'
   const liveState = useRef(state)
   liveState.current = state
 
@@ -134,6 +168,41 @@ export function TrainingView({
     setHoldingPaste(false)
     setCameraFocus((prev) => ({ preset, seq: (prev?.seq ?? 0) + 1 }))
   }, [])
+
+  const handleSidePanel = useCallback(() => {
+    if (
+      runAction(
+        toggleSidePanel,
+        liveState.current.sidePanelOpen ? 'Yan kapak kapatıldı.' : 'Yan cam kapak açıldı.',
+        'mount'
+      )
+    ) {
+      setAlignedScrewId(null)
+      setHoldingScrewMode(null)
+      setPasteModeActive(false)
+      setHoldingPaste(false)
+    }
+  }, [runAction])
+
+  const focusScrew = useCallback((id: ScrewId, align: boolean) => {
+    const { pos: [x, y, z], normal: [nx, , nz] } = getScrewDef(id)
+    const distance = 1.24
+    focusCamera({
+      pos: [x + nx * distance + nz * 0.27, y + 0.21, z + nz * distance - nx * 0.30],
+      target: [x + nx * 0.06, y, z + nz * 0.06],
+    })
+    if (align) {
+      setScrewdriverMode(true)
+      setAlignedScrewId(id)
+    }
+  }, [focusCamera])
+
+  const placeAndFocusScrew = useCallback((id: ScrewId) => {
+    const def = getScrewDef(id)
+    if (runAction((s) => placeScrew(s, id), `${def.label} deliğe yerleştirildi.`, 'mount')) {
+      focusScrew(id, screwdriverMode)
+    }
+  }, [focusScrew, runAction, screwdriverMode])
 
   // Global window pointerup / pointercancel / blur guard — only writes to storage when a hold actually ended
   useEffect(() => {
@@ -354,13 +423,7 @@ export function TrainingView({
 
   const handleSceneClick = useCallback(
     (ev: TrainingClickEvent) => {
-      if (ev.type === 'sidePanel') {
-        runAction(
-          toggleSidePanel,
-          liveState.current.sidePanelOpen ? 'Kasa yan cam kapağı kapatıldı.' : 'Kasa yan cam kapağı açıldı.',
-          'mount'
-        )
-      } else if (ev.type === 'pcieCover') {
+      if (ev.type === 'pcieCover') {
         runAction(removePcieCover, 'PCIe arka kasa kapağı çıkarıldı.', 'remove')
       } else if (ev.type === 'powerButton') {
         handlePowerPress()
@@ -398,21 +461,11 @@ export function TrainingView({
         const part = getPartDef(ev.partId)
         runAction((s) => installTrainingPart(s, ev.partId), `${part.name} kasaya yerleştirildi.`, 'mount')
       } else if (ev.type === 'screw') {
-        setPasteModeActive(false)
-        const sc = liveState.current.screws[ev.screwId]
-        const def = getScrewDef(ev.screwId)
-        if (!sc.placed) {
-          if (runAction((s) => placeScrew(s, ev.screwId), `${def.label} deliğe yerleştirildi.`, 'mount')) {
-            if (screwdriverMode) {
-              setAlignedScrewId(ev.screwId)
-            }
-          }
-        } else {
-          if (!screwdriverMode) setScrewdriverMode(true)
-          if (alignedScrewId !== ev.screwId) {
-            setAlignedScrewId(ev.screwId)
-            playSound('click', settings)
-          }
+        if (!liveState.current.screws[ev.screwId].placed) {
+          placeAndFocusScrew(ev.screwId)
+        } else if (alignedScrewId !== ev.screwId) {
+          focusScrew(ev.screwId, true)
+          playSound('click', settings)
         }
       } else if (ev.type === 'header') {
         if (!selectedCableId) {
@@ -436,7 +489,7 @@ export function TrainingView({
         runAction((s) => disconnectCable(s, ev.cableId), `${cable.label} çıkarıldı.`, 'remove')
       }
     },
-    [alignedScrewId, handlePowerPress, notify, openPasteMode, runAction, screwdriverMode, selectedCableId, settings]
+    [alignedScrewId, focusScrew, handlePowerPress, notify, openPasteMode, placeAndFocusScrew, runAction, selectedCableId, settings]
   )
 
   const partsDone = TRAINING_PARTS.filter((p) => state.partsInstalled[p.id]).length
@@ -711,9 +764,9 @@ export function TrainingView({
   }
 
   return (
-    <div className="training-shell">
+    <div className="training-shell" data-appearance={appearance}>
       <div className="training-topbar">
-        <div className="row" style={{ gap: 10 }}>
+        <div className="row training-heading" style={{ gap: 10 }}>
           <button type="button" className="menu-back-btn" onClick={onBackMenu}>
             <Icon k="arrowLeft" size={14} />
             <span>Menü</span>
@@ -747,6 +800,24 @@ export function TrainingView({
         </div>
 
         <div className="row training-actions">
+          <label className="training-appearance">
+            <span>Görünüm</span>
+            <select
+              value={appearance}
+              onChange={(event) => {
+                const next = event.currentTarget.value === 'classic' ? 'classic' : 'workshop'
+                setAppearance(next)
+                try {
+                  localStorage.setItem(APPEARANCE_KEY, next)
+                } catch {
+                  // The appearance can still be changed for this session.
+                }
+              }}
+            >
+              <option value="workshop">Atölye</option>
+              <option value="classic">Klasik</option>
+            </select>
+          </label>
           <button
             type="button"
             className={manualOpen ? 'primary subtle' : 'secondary subtle'}
@@ -829,6 +900,7 @@ export function TrainingView({
         <div className="training-stage">
           <div className="training-canvas-wrap">
             <TrainingScene
+              workshop={workshop}
               state={state}
               settings={settings}
               screwdriverMode={screwdriverMode}
@@ -932,6 +1004,16 @@ export function TrainingView({
                   <span>JFP1</span>
                 </button>
               </div>
+              <button
+                type="button"
+                className="secondary subtle"
+                data-testid="viewport-side-panel"
+                onClick={handleSidePanel}
+                aria-pressed={state.sidePanelOpen}
+              >
+                <Icon k="layers" size={14} />
+                {state.sidePanelOpen ? 'Camı kapat' : 'Camı aç'}
+              </button>
             </div>
 
             {/* Close-up Screwdriver HUD */}
@@ -1209,6 +1291,19 @@ export function TrainingView({
               onShowSlot={focusCamera}
             />
           </div>
+          {workshop && (
+            <details className="training-bench-reference">
+              <summary>Tezgâh referansı</summary>
+              <img
+                src={benchPhoto}
+                alt="Antistatik mat üzerinde açık beyaz kasa, anakart, bellek, tornavida ve manyetik vida kabı"
+                width={1100}
+                height={733}
+                loading="lazy"
+                decoding="async"
+              />
+            </details>
+          )}
         </div>
 
         {/* Right Control Station with Live Mission Guide + Progressive Tabs */}
@@ -1310,13 +1405,7 @@ export function TrainingView({
                   type="button"
                   className={state.sidePanelOpen ? 'subtle' : 'primary'}
                   data-testid="act-side-panel"
-                  onClick={() =>
-                    runAction(
-                      toggleSidePanel,
-                      state.sidePanelOpen ? 'Yan kapak kapatıldı.' : 'Yan cam kapak açıldı.',
-                      'mount'
-                    )
-                  }
+                  onClick={handleSidePanel}
                 >
                   {state.sidePanelOpen ? 'Kapat' : 'Kapağı Aç'}
                 </button>
@@ -1349,6 +1438,18 @@ export function TrainingView({
                       }
                     >
                       <div className="train-card-top">
+                        {workshop && (
+                          <img
+                            className="training-part-photo"
+                            src={partPhotos[p.id]}
+                            alt=""
+                            width={64}
+                            height={44}
+                            loading="lazy"
+                            decoding="async"
+                            draggable={false}
+                          />
+                        )}
                         <div className="train-card-info">
                           <b>{p.name}</b>
                           <small>{p.spec}</small>
@@ -1499,9 +1600,7 @@ export function TrainingView({
                                 type="button"
                                 className="buy"
                                 data-testid={`place-screw-${sc.id}`}
-                                onClick={() =>
-                                  runAction((s) => placeScrew(s, sc.id), `${sc.label} deliğe yerleştirildi.`, 'mount')
-                                }
+                                onClick={() => placeAndFocusScrew(sc.id)}
                               >
                                 Deliğe Koy
                               </button>
@@ -1511,8 +1610,7 @@ export function TrainingView({
                                 className={alignedScrewId === sc.id ? 'primary' : 'secondary'}
                                 data-testid={`align-screw-${sc.id}`}
                                 onClick={() => {
-                                  setScrewdriverMode(true)
-                                  setAlignedScrewId(sc.id)
+                                  focusScrew(sc.id, true)
                                   playSound('click', settings)
                                 }}
                               >

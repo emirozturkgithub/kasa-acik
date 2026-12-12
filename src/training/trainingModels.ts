@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { buildFixedPsuHarness, buildPsuRocker } from '../psuDetails'
 import {
   CABLES,
   HEADERS,
@@ -202,17 +203,59 @@ export interface TableBuildParams {
   psuFanDown: boolean
 }
 
-export function buildStaticBenches(): T.Group {
+export function buildStaticBenches(workshop = false): T.Group {
   const g = new T.Group()
   // Main assembly bench (left, x = 0)
-  const mainBench = box(g, 0, -1.82, 0, 4.6, 0.16, 3.2, '#22364a', { roughness: 0.75 })
+  const mainBench = box(g, 0, -1.82, 0, 4.6, 0.16, 3.2, workshop ? '#a1a6a3' : '#22364a', { roughness: 0.75 })
   mainBench.userData.action = 'bench'
-  box(g, 0, -1.73, 0, 4.3, 0.015, 2.9, '#192b3d')
+  box(g, 0, -1.73, 0, 4.3, 0.015, 2.9, workshop ? '#454e50' : '#192b3d')
 
   // Parts table (right, x = +4.25)
-  box(g, 4.25, -1.82, 0.1, 3.2, 0.16, 2.9, '#2a3a4c', { roughness: 0.7 })
-  box(g, 4.25, -1.732, 0.1, 3.04, 0.014, 2.74, '#1d2d3d')
+  box(g, 4.25, -1.82, 0.1, 3.2, 0.16, 2.9, workshop ? '#929b99' : '#2a3a4c', { roughness: 0.7 })
+  box(g, 4.25, -1.732, 0.1, 3.04, 0.014, 2.74, workshop ? '#454e50' : '#1d2d3d')
+  if (workshop) {
+    box(g, -1.25, -2.49, 0, 1.48, 1.18, 2.6, '#3d4546')
+    const drawers = [-2.08, -2.42, -2.76]
+    instancedBoxes(g, 1.34, 0.28, 0.045, '#4f5758', drawers.map((y) => ({ x: -1.25, y, z: 1.31 })))
+    instancedBoxes(g, 0.74, 0.034, 0.052, '#a7ada9', drawers.map((y) => ({ x: -1.25, y: y + 0.07, z: 1.35 })))
+    instancedBoxes(g, 0.1, 1.18, 0.1, '#535c5c', [
+      { x: 2.0, y: -2.49, z: 1.35 },
+      { x: 2.0, y: -2.49, z: -1.35 },
+      { x: 5.65, y: -2.49, z: 1.35 },
+      { x: 5.65, y: -2.49, z: -1.15 },
+    ])
+  }
   return g
+}
+
+const chassisFinishes: Readonly<Record<string, string>> = {
+  '223244': '#e3e5e0',
+  '465c72': '#aeb6b5',
+  '526980': '#d4d9d5',
+  '2b3e52': '#c7ceca',
+  '253647': '#b9c0bf',
+  '394f66': '#737e7c',
+}
+
+const componentFinishes: Readonly<Record<string, string>> = {
+  '146664': '#303a34',
+  '253548': '#25292b',
+  '526980': '#50595b',
+  '879bb0': '#a4adaa',
+  '46eadb': '#545b5b',
+  '53ebdc': '#5c6665',
+  ff7b72: '#565b5c',
+}
+
+export function applyWorkshopFinish(group: T.Group, kind: 'case' | 'component') {
+  const colors = kind === 'case' ? chassisFinishes : componentFinishes
+  group.traverse((object) => {
+    if (!(object instanceof T.Mesh) || !(object.material instanceof T.MeshStandardMaterial)) return
+    const material = object.material
+    const color = colors[material.color.getHexString()]
+    if (!color || material.emissiveIntensity > 0 || material.transparent) return
+    object.material = mat(color, { metalness: material.metalness, roughness: material.roughness })
+  })
 }
 
 export function buildToolsGroup(params: {
@@ -342,8 +385,26 @@ export function buildTrainingCase(
 ): T.Group {
   const g = new T.Group()
 
-  // Rear tray + top/bottom/front panels
-  box(g, 0, 0, -0.55, 3.04, 3.08, 0.10, '#465c72')
+  // The rear tray is split around the three actual cable apertures.
+  const trayPlate = (left: number, right: number, bottom: number, top: number) =>
+    box(g, (left + right) / 2, (bottom + top) / 2, -0.55, right - left, top - bottom, 0.10, '#465c72')
+  const trayHoles = [
+    { left: 0.20, right: 0.49, bottom: -1.27, top: -0.99 },
+    { left: 0.73, right: 0.93, bottom: 0.19, top: 0.49 },
+    { left: -1.29, right: -0.93, bottom: 1.35, top: 1.53 },
+  ]
+  let lowerEdge = -1.54
+  for (const { left, right, bottom, top } of trayHoles) {
+    trayPlate(-1.52, 1.52, lowerEdge, bottom)
+    trayPlate(-1.52, left, bottom, top)
+    trayPlate(right, 1.52, bottom, top)
+    const x = (left + right) / 2
+    const y = (bottom + top) / 2
+    for (const edge of [left, right]) box(g, edge, y, -0.495, 0.025, top - bottom, 0.029, '#20282d')
+    for (const edge of [bottom, top]) box(g, x, edge, -0.495, right - left + 0.025, 0.025, 0.029, '#20282d')
+    lowerEdge = top
+  }
+  trayPlate(-1.52, 1.52, lowerEdge, 1.54)
   instancedBoxes(g, 3.12, 0.095, 1.22, '#223244', [
     { x: 0, y: -1.55, z: 0 },
     { x: 0, y: 1.55, z: 0 },
@@ -412,8 +473,11 @@ export function buildTrainingCase(
     g.add(f)
   }
 
-  // PSU shroud covering PSU/cable zone (x in [-1.47, +0.58]) with a real cable pass-through opening on its vertical divider for HDD SATA power
-  box(g, -0.445, -0.80, 0, 2.05, 0.05, 1.15, '#2b3e52')
+  // PSU shroud, with a cutout before the PCIe power lead bends around the card.
+  box(g, -0.6375, -0.80, 0, 1.665, 0.05, 1.15, '#2b3e52')
+  box(g, 0.515, -0.80, 0, 0.13, 0.05, 1.15, '#2b3e52')
+  box(g, 0.325, -0.80, -0.1725, 0.26, 0.05, 0.805, '#2b3e52')
+  box(g, 0.325, -0.80, 0.5175, 0.25, 0.05, 0.115, '#2b3e52')
   // Vertical PSU shroud divider split cleanly around lower-center cable pass-through (y in [-1.08, -0.88], z in [-0.20, +0.10])
   box(g, 0.56, -1.16, -0.39, 0.04, 0.70, 0.37, '#253647')
   box(g, 0.56, -1.16, 0.34, 0.04, 0.70, 0.47, '#253647')
@@ -445,15 +509,12 @@ export function buildTrainingCase(
   )
 
   // Rubber cable-management grommets along motherboard tray & PSU shroud
-  box(g, -1.12, 1.45, -0.495, 0.30, 0.14, 0.02, '#131d28')
   instancedBoxes(g, 0.14, 0.24, 0.02, '#131d28', [
     { x: 0.86, y: 0.92, z: -0.495 },
     { x: 0.86, y: -0.18, z: -0.495 },
   ])
-  box(g, 0.86, 0.34, -0.495, 0.14, 0.36, 0.02, '#131d28')
   box(g, -1.14, -0.77, -0.44, 0.26, 0.04, 0.14, '#131d28')
   box(g, 0.10, -0.77, -0.42, 0.42, 0.04, 0.14, '#131d28')
-  box(g, 0.24, -0.77, 0.34, 0.24, 0.04, 0.16, '#131d28')
 
   // 2.5" SSD vertical mounting bracket (flush behind SSD at z = -0.385)
   box(g, 1.06, 0.25, -0.405, 0.48, 0.70, 0.04, '#364d63')
@@ -515,23 +576,21 @@ export function buildTrainingCase(
   // Tempered Glass Side Panel
   const panel = new T.Group()
   if (sidePanelOpen) {
-    panel.position.set(-2.35, 0.0, 0.85)
+    panel.position.set(-2.66, 0.0, 1.04)
     panel.rotation.y = 0.25
   } else {
     panel.position.set(0, 0, 0.62)
   }
-  const glass = box(panel, 0, 0, 0, 2.96, 2.98, 0.035, '#8ad5eb', {
+  box(panel, 0, 0, 0, 2.96, 2.98, 0.035, '#8ad5eb', {
     opacity: sidePanelOpen ? 0.22 : 0.34,
     roughness: 0.15,
   })
-  glass.userData.trainingClick = { type: 'sidePanel' }
-  const thumbs = instancedCyls(panel, 0.045, 0.045, 0.04, '#b8c8d8', Math.PI / 2, [
+  instancedCyls(panel, 0.045, 0.045, 0.04, '#b8c8d8', Math.PI / 2, [
     { x: -1.4, y: -1.4, z: 0.03 },
     { x: -1.4, y: 1.4, z: 0.03 },
     { x: 1.4, y: -1.4, z: 0.03 },
     { x: 1.4, y: 1.4, z: 0.03 },
   ])
-  if (thumbs) thumbs.userData.trainingClick = { type: 'sidePanel' }
   g.add(panel)
 
   return g
@@ -629,6 +688,9 @@ export function buildPartMesh(partId: TrainingPartId, p: PartMeshParams): T.Grou
           box(g, lx, ly, lz + 0.024, 0.076, 0.036, 0.022, '#090d12')
           box(g, lx - 0.004, ly, lz + 0.028, 0.052, 0.012, 0.014, '#e6b85c', { metalness: 0.75 })
           box(g, lx, ly + 0.034, lz + 0.012, 0.095, 0.010, 0.045, h.color, { emissive: h.color, emissiveIntensity: 0.4 })
+        } else if (h.id === 'ATX_PWR1' || h.id === 'CPU_PWR1') {
+          const main = h.id === 'ATX_PWR1'
+          box(g, lx, ly, lz, main ? 0.108 : 0.146, main ? 0.235 : 0.082, 0.055, '#252a2d')
         } else {
           box(g, lx, ly, lz, 0.09, 0.065, 0.055, h.color, { emissive: h.color, emissiveIntensity: 0.35 })
         }
@@ -750,7 +812,7 @@ export function buildPartMesh(partId: TrainingPartId, p: PartMeshParams): T.Grou
     // PCIe x16 gold edge connector seating directly into motherboard PCIe slot
     box(g, -0.14, 0.02, -0.095, 1.04, 0.042, 0.11, '#e9b87a', { metalness: 0.55 })
     box(g, -0.96, 0.02, 0.28, 0.08, 0.46, 0.22, '#9fb3c8', { metalness: 0.6 })
-    box(g, 0.64, 0.22, 0.50, 0.16, 0.08, 0.10, '#a6df75')
+    box(g, 0.64, 0.22, 0.50, 0.16, 0.08, 0.10, '#282c31')
   } else if (partId === 'psu') {
     // Extended flush to case rear flange (local x in [-0.80, +0.62] -> world x in [-1.52, -0.10])
     box(g, -0.09, 0, 0, 1.42, 0.63, 0.86, '#253548')
@@ -817,51 +879,43 @@ export function buildPartMesh(partId: TrainingPartId, p: PartMeshParams): T.Grou
     const swY = 0.10 * yFlip
     const swZ = 0.195
     box(g, rearX - 0.012, swY, swZ, 0.022, 0.102, 0.145, '#1d2631')
-    const rocker = box(
-      g,
-      rearX - 0.022,
-      swY,
-      swZ,
-      0.018,
-      0.076,
-      0.115,
-      powered ? '#b83232' : '#2d3744',
-      powered ? { emissive: '#a82828', emissiveIntensity: 0.35 } : undefined
-    )
-    rocker.rotation.y = powered ? 0.26 : -0.18
-    box(g, rearX - 0.033, swY, swZ - 0.030, 0.004, 0.034, 0.008, '#e2e8f0')
-    box(g, rearX - 0.026, swY, swZ + 0.030, 0.004, 0.028, 0.022, '#94a3b8')
-    // Modular inner cable outlet panel (+X face)
-    instancedBoxes(g, 0.018, 0.11, 0.13, '#10161e', [
-      { x: 0.626, y: 0.14, z: -0.18 },
-      { x: 0.626, y: 0.14, z: 0.02 },
-      { x: 0.626, y: 0.14, z: 0.22 },
-      { x: 0.626, y: -0.10, z: -0.14 },
-      { x: 0.626, y: -0.10, z: 0.10 },
-    ])
+    const rocker = buildPsuRocker(powered)
+    rocker.position.set(rearX - 0.025, swY, swZ)
+    const harness = buildFixedPsuHarness()
+    harness.position.set(0.624, 0, -0.12)
+    g.add(rocker, harness)
   }
 
   return g
 }
 
 // Cache cable tube geometries by cable ID since cable waypoints are static!
-const cableTubeGeoCache = new Map<CableId, T.TubeGeometry>()
-function sharedCableTubeGeo(c: (typeof CABLES)[number]): T.TubeGeometry {
+const cableTubeGeoCache = new Map<CableId, T.BufferGeometry>()
+const isPsuLead = (c: (typeof CABLES)[number]) => c.category === 'power' || c.id === 'hdd_sata_pwr' || c.id === 'ssd_sata_pwr'
+
+function sharedCableTubeGeo(c: (typeof CABLES)[number]): T.BufferGeometry {
   let geo = cableTubeGeoCache.get(c.id)
   if (!geo) {
     const pts = c.waypoints.map((pt) => new T.Vector3(...pt))
-    const curve = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.25)
-    const radius =
-      c.id === 'atx_24'
-        ? 0.026
-        : c.category === 'power'
-        ? 0.020
-        : c.id === 'usb3'
-        ? 0.019
-        : c.category === 'drive'
-        ? 0.016
-        : 0.012
-    geo = new T.TubeGeometry(curve, 22, radius, 7, false)
+    const curve = new T.CatmullRomCurve3(pts, false, 'centripetal')
+    const segments = Math.min(42, Math.max(16, pts.length * 4))
+    if (isPsuLead(c)) {
+      const count = c.id === 'atx_24' ? 5 : 3
+      const tubes = Array.from({ length: count }, (_, index) => {
+        const offset = (index - (count - 1) / 2) * 0.012
+        const points = pts.map((point) => point.clone())
+        for (let i = 1; i < points.length; i++) {
+          if (c.id === 'gpu_pcie') points[i].z += offset
+          else points[i].y += offset
+        }
+        return new T.TubeGeometry(new T.CatmullRomCurve3(points), segments, 0.008, 6, false)
+      })
+      geo = mergeGeometries(tubes)
+      for (const tube of tubes) tube.dispose()
+    } else {
+      const radius = c.id === 'usb3' ? 0.019 : c.category === 'drive' ? 0.016 : 0.012
+      geo = new T.TubeGeometry(curve, segments, radius, 7, false)
+    }
     geo.userData.shared = true
     cableTubeGeoCache.set(c.id, geo)
   }
@@ -907,7 +961,7 @@ export function buildConnectedCablesGroup(cables: Record<CableId, { connected: b
   for (const c of CABLES) {
     if (!cables[c.id].connected) continue
     const hdr = getHeaderDef(c.targetHeaderId)
-    const tube = new T.Mesh(sharedCableTubeGeo(c), mat(c.color, { roughness: 0.45 }))
+    const tube = new T.Mesh(sharedCableTubeGeo(c), mat(isPsuLead(c) ? '#292d31' : c.color, { roughness: 0.78 }))
     tube.userData.trainingClick = { type: 'cable', cableId: c.id }
     g.add(tube)
 
@@ -936,7 +990,21 @@ export function buildConnectedCablesGroup(cables: Record<CableId, { connected: b
     }
 
     const pEnd = new T.Vector3(...hdr.pos)
-    const plugSize = c.id === 'atx_24' ? [0.09, 0.22, 0.08] : c.category === 'front' ? [0.06, 0.05, 0.06] : [0.08, 0.07, 0.08]
+    if (c.category === 'power') {
+      const main = c.id === 'atx_24'
+      const gpu = c.id === 'gpu_pcie'
+      const body = box(
+        g, pEnd.x, pEnd.y + (gpu ? 0.028 : 0), pEnd.z + (gpu ? 0 : 0.036),
+        main ? 0.105 : 0.151, main ? 0.224 : gpu ? 0.055 : 0.079, gpu ? 0.093 : 0.065,
+        '#262a2e', { roughness: 0.74 }
+      )
+      body.userData.trainingClick = { type: 'cable', cableId: c.id }
+      const clip = box(g, pEnd.x + (main ? 0.054 : 0), pEnd.y + (gpu ? 0.031 : main ? 0 : 0.045),
+        pEnd.z + (gpu ? 0.05 : 0.04), 0.044, 0.027, 0.032, '#40464a')
+      clip.userData.trainingClick = body.userData.trainingClick
+      continue
+    }
+    const plugSize = c.category === 'front' ? [0.06, 0.05, 0.06] : [0.08, 0.07, 0.08]
     const plug = new T.Mesh(
       sharedBoxGeo(plugSize[0], plugSize[1], plugSize[2]),
       mat(c.color, { emissive: c.color, emissiveIntensity: 0.35 })

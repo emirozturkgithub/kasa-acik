@@ -27,6 +27,7 @@ import {
 } from './trainingData'
 import { evaluatePaste, type RamTrainingSlot, type TrainingState } from './trainingEngine'
 import {
+  applyWorkshopFinish,
   buildConnectedCablesGroup,
   buildPartMesh,
   buildStaticBenches,
@@ -37,7 +38,6 @@ import {
 } from './trainingModels'
 
 export type TrainingClickEvent =
-  | { type: 'sidePanel' }
   | { type: 'pcieCover' }
   | { type: 'powerButton' }
   | { type: 'tray' }
@@ -67,12 +67,12 @@ interface TrainingRaycastApi {
 // and thermal paste rig (eliminates ~150+ redundant WebGL resource allocations)
 // ============================================================================
 const SHARED_GEOS = {
-  screwEmptyRing: new T.RingGeometry(0.022, 0.048, 16),
-  screwHaloRing: new T.RingGeometry(0.052, 0.072, 20),
-  screwShaft: new T.CylinderGeometry(0.017, 0.017, 0.12, 10),
-  screwHead: new T.CylinderGeometry(0.041, 0.041, 0.028, 14),
-  screwSlotH: new T.BoxGeometry(0.054, 0.012, 0.008),
-  screwSlotV: new T.BoxGeometry(0.012, 0.054, 0.008),
+  screwEmptyRing: new T.RingGeometry(0.025, 0.045, 20),
+  screwHaloRing: new T.RingGeometry(0.044, 0.050, 24),
+  screwShaft: new T.CylinderGeometry(0.013, 0.013, 0.107, 12),
+  screwHead: new T.CylinderGeometry(0.033, 0.037, 0.020, 20),
+  screwSlotH: new T.BoxGeometry(0.044, 0.009, 0.001),
+  screwSlotV: new T.BoxGeometry(0.009, 0.044, 0.001),
   driverBit: new T.ConeGeometry(0.016, 0.07, 4),
   driverShaft: new T.CylinderGeometry(0.014, 0.014, 0.42, 10),
   driverCollar: new T.CylinderGeometry(0.044, 0.040, 0.055, 14),
@@ -176,7 +176,7 @@ const ScrewMeshAndDriver = React.memo(function ScrewMeshAndDriver({
   const n = useMemo(() => new T.Vector3(...def.normal).normalize(), [def.normal])
   const quat = useMemo(() => new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), n), [n])
 
-  const pullOut = placed ? (1 - progress) * 0.22 : 0.018
+  const pullOut = placed ? (1 - progress) * 0.082 : 0.005
   const spinAngle = -progress * Math.PI * 10
   const pos: [number, number, number] = [
     def.pos[0] + n.x * pullOut,
@@ -216,31 +216,31 @@ const ScrewMeshAndDriver = React.memo(function ScrewMeshAndDriver({
           }}
         >
           <mesh
-            position={[0, 0, -0.045]}
+            position={[0, 0, -0.0535]}
             rotation={[Math.PI / 2, 0, 0]}
             geometry={SHARED_GEOS.screwShaft}
             material={SHARED_MATS.screwShaft}
           />
           <mesh
-            position={[0, 0, 0.02]}
+            position={[0, 0, 0.011]}
             rotation={[Math.PI / 2, 0, 0]}
             geometry={SHARED_GEOS.screwHead}
             material={headMat}
           />
-          <mesh position={[0, 0, 0.036]} geometry={SHARED_GEOS.screwSlotH} material={SHARED_MATS.screwSlot} />
-          <mesh position={[0, 0, 0.036]} geometry={SHARED_GEOS.screwSlotV} material={SHARED_MATS.screwSlot} />
+          <mesh position={[0, 0, 0.0215]} geometry={SHARED_GEOS.screwSlotH} material={SHARED_MATS.screwSlot} />
+          <mesh position={[0, 0, 0.0215]} geometry={SHARED_GEOS.screwSlotV} material={SHARED_MATS.screwSlot} />
         </group>
       )}
 
-      {placed && (aligned || screwdriverMode) && (
+      {placed && !aligned && screwdriverMode && (
         <mesh position={[0, 0, 0.024]} geometry={SHARED_GEOS.screwHaloRing} material={haloMat} />
       )}
 
       {placed && aligned && (
-        <group rotation={[0, 0, spinAngle]} position={[0, 0, 0.036]}>
+        <group rotation={[0, 0, spinAngle]} position={[0, 0, 0.022]}>
           <mesh
             position={[0, 0, 0.035]}
-            rotation={[Math.PI / 2, 0, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
             geometry={SHARED_GEOS.driverBit}
             material={SHARED_MATS.driverBit}
           />
@@ -602,6 +602,7 @@ interface CachedPartObj {
 function TrainingWorld({
   state,
   settings,
+  workshop,
   gfx,
   pageVisible,
   screwdriverMode,
@@ -623,6 +624,7 @@ function TrainingWorld({
 }: {
   state: TrainingState
   settings: Settings
+  workshop: boolean
   gfx: GraphicsPresetConfig
   pageVisible: boolean
   screwdriverMode: boolean
@@ -659,8 +661,7 @@ function TrainingWorld({
     active: false,
   })
 
-  // Static workbenches — built ONCE, never rebuilt
-  const staticBenches = useMemo(() => buildStaticBenches(), [])
+  const staticBenches = useMemo(() => buildStaticBenches(workshop), [workshop])
   useEffect(() => () => disposeTrainingGroup(staticBenches), [staticBenches])
 
   const unplacedScrewCount = useMemo(
@@ -701,7 +702,7 @@ function TrainingWorld({
       const isInstalled = state.partsInstalled[id]
 
       // Table part signature (only changes when this specific part's table visual changes)
-      const tableSig = isInstalled
+      const tablePose = isInstalled
         ? ''
         : id === 'cpu'
         ? `t:${state.cpuRotation}`
@@ -710,6 +711,7 @@ function TrainingWorld({
         : id === 'psu'
         ? `t:${state.psuFanDown}`
         : 't:static'
+      const tableSig = tablePose && `${tablePose}:${workshop}`
 
       const curTable = tCache[id]
       if (curTable && curTable.sig !== tableSig) {
@@ -723,12 +725,13 @@ function TrainingWorld({
           ramNotchAligned: state.ramNotchAligned,
           psuFanDown: state.psuFanDown,
         })
+        if (workshop) applyWorkshopFinish(obj, 'component')
         tablePartsRoot.add(obj)
         tCache[id] = { sig: tableSig, obj, fans: [] }
       }
 
       // Installed part signature (only changes when this specific installed part's visual changes)
-      const instSig = !isInstalled
+      const installedPose = !isInstalled
         ? ''
         : id === 'board'
         ? `i:${state.cpuLeverOpen}`
@@ -739,6 +742,7 @@ function TrainingWorld({
         : id === 'psu'
         ? `i:${state.psuFanDown}:${state.poweredOn}`
         : 'i:static'
+      const instSig = installedPose && `${installedPose}:${workshop}`
 
       const curInst = iCache[id]
       if (curInst && curInst.sig !== instSig) {
@@ -755,6 +759,7 @@ function TrainingWorld({
           psuFanDown: state.psuFanDown,
           onTable: false,
         })
+        if (workshop) applyWorkshopFinish(obj, 'component')
         obj.position.set(...part.mountPos)
         installedPartsRoot.add(obj)
         iCache[id] = { sig: instSig, obj, fans: collectAnimatedNodes(obj).fans }
@@ -777,6 +782,7 @@ function TrainingWorld({
     state.cpuRotation,
     state.ramNotchAligned,
     state.psuFanDown,
+    workshop,
     tablePartsRoot,
     installedPartsRoot,
     invalidate,
@@ -803,8 +809,9 @@ function TrainingWorld({
 
   const caseEntry = useMemo(() => {
     const obj = buildTrainingCase(state.sidePanelOpen, state.pcieCoverRemoved, state.poweredOn)
+    if (workshop) applyWorkshopFinish(obj, 'case')
     return { obj, fans: collectAnimatedNodes(obj).fans }
-  }, [state.sidePanelOpen, state.pcieCoverRemoved, state.poweredOn])
+  }, [state.sidePanelOpen, state.pcieCoverRemoved, state.poweredOn, workshop])
   useEffect(() => () => disposeTrainingGroup(caseEntry.obj), [caseEntry])
 
   const cablesGroup = useMemo(() => buildConnectedCablesGroup(state.cables), [state.cables])
@@ -906,20 +913,6 @@ function TrainingWorld({
   }, [cameraLocked])
 
   useEffect(() => {
-    if (!alignedScrewId) return
-    const def = SCREWS.find((s) => s.id === alignedScrewId)
-    if (!def) return
-    const n = new T.Vector3(...def.normal).normalize()
-    const target = new T.Vector3(...def.pos).addScaledVector(n, 0.12)
-    target.y -= 0.06
-    const offset = new T.Vector3(0.26, 0.20, 0.24)
-    if (Math.abs(n.x) > 0.5) offset.set(-0.2, 0.24, 0.42)
-    const camPos = new T.Vector3(...def.pos).addScaledVector(n, 1.32).add(offset)
-    lerpRef.current = { pos: camPos, target, active: true }
-    invalidate()
-  }, [alignedScrewId, invalidate])
-
-  useEffect(() => {
     if (!pasteModeActive) return
     lerpRef.current = {
       pos: new T.Vector3(-0.34, 0.86, 0.72),
@@ -930,14 +923,14 @@ function TrainingWorld({
   }, [pasteModeActive, invalidate])
 
   useEffect(() => {
-    if (!cameraFocus || cameraLocked) return
+    if (!cameraFocus) return
     lerpRef.current = {
       pos: new T.Vector3(...cameraFocus.preset.pos),
       target: new T.Vector3(...cameraFocus.preset.target),
       active: true,
     }
     invalidate()
-  }, [cameraFocus, cameraLocked, invalidate])
+  }, [cameraFocus, invalidate])
 
   // Re-project cable header labels & re-render on state/layout changes
   useEffect(() => {
@@ -987,7 +980,7 @@ function TrainingWorld({
         c.update()
         lerpRef.current.active = false
         dampingRef.current = false
-        if (!cameraLocked) onClearFocus()
+        onClearFocus()
       } else {
         needsMoreFrames = true
       }
@@ -1074,9 +1067,15 @@ function TrainingWorld({
 
   return (
     <>
-      <ambientLight intensity={state.poweredOn ? 1.75 : 1.55} />
-      <directionalLight position={[4, 7, 6]} intensity={gfx.rimLight ? 2.7 : 3.2} />
-      {gfx.rimLight && <directionalLight color="#43cdef" position={[-4, 2, -4]} intensity={1.8} />}
+      <ambientLight intensity={workshop ? 1.2 : state.poweredOn ? 1.75 : 1.55} />
+      <directionalLight position={[4, 7, 6]} intensity={workshop ? 2.2 : gfx.rimLight ? 2.7 : 3.2} />
+      {gfx.rimLight && (
+        <directionalLight
+          color={workshop ? '#d2e7ef' : '#43cdef'}
+          position={[-4, 2, -4]}
+          intensity={workshop ? 0.85 : 1.8}
+        />
+      )}
       {state.poweredOn && gfx.pointLight && (
         <pointLight color="#5ef0b4" position={[0, 0.3, 1.4]} intensity={2.2} distance={6} />
       )}
@@ -1134,7 +1133,7 @@ function TrainingWorld({
         )
       })}
 
-      {activeHeaders.map((h) => {
+      {showCableLabels && !alignedScrewId && activeHeaders.map((h) => {
         const activeCableId = draggedItem?.kind === 'cable' ? draggedItem.cableId : selectedCableId
         const isConnected = CABLES.some(
           (cDef) => cDef.targetHeaderId === h.id && state.cables[cDef.id].connected
@@ -1166,7 +1165,7 @@ function TrainingWorld({
         )
       })}
 
-      <gridHelper args={[16, gfx.gridDivisions, '#375366', '#213445']} position={[1.8, -1.732, 0]} />
+      {!workshop && <gridHelper args={[16, gfx.gridDivisions, '#375366', '#213445']} position={[1.8, -1.732, 0]} />}
       {perfChannel && <PerfProbe channel={perfChannel} />}
     </>
   )
@@ -1175,6 +1174,7 @@ function TrainingWorld({
 export function TrainingScene({
   state,
   settings,
+  workshop,
   screwdriverMode,
   alignedScrewId,
   pasteModeActive,
@@ -1195,6 +1195,7 @@ export function TrainingScene({
 }: {
   state: TrainingState
   settings: Settings
+  workshop: boolean
   screwdriverMode: boolean
   alignedScrewId: ScrewId | null
   pasteModeActive: boolean
@@ -1339,6 +1340,7 @@ export function TrainingScene({
           <TrainingWorld
             state={state}
             settings={settings}
+            workshop={workshop}
             gfx={gfx}
             pageVisible={pageVisible}
             screwdriverMode={screwdriverMode}

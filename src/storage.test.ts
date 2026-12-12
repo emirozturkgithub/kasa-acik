@@ -207,6 +207,8 @@ export function runStorageTests() {
     eq(loadSettings(createMemStorage({ 'kasa-acik.settings.v2': JSON.stringify({ theme: 'cyber' }) })).theme, 'cyber')
     saveSettings({ ...loadSettings(stCustom), theme: 'industrial' }, stCustom)
     eq(loadSettings(stCustom).theme, 'industrial')
+    saveSettings({ ...loadSettings(stCustom), theme: 'light' }, stCustom)
+    eq(loadSettings(stCustom).theme, 'light')
   }
 
   // 8. Training storage strips impossible orphaned child parts & invalid bootSuccess when partsInstalled is present

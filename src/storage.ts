@@ -18,7 +18,7 @@ const KEY_V1 = 'kasa-acik.game.v1'
 const KEY_SETTINGS_V2 = 'kasa-acik.settings.v2'
 
 export type GraphicsQuality = 'low' | 'medium' | 'high'
-export type ThemeId = 'workshop' | 'cyber' | 'industrial'
+export type ThemeId = 'workshop' | 'cyber' | 'industrial' | 'light'
 
 export const THEMES: Array<{
   id: ThemeId
@@ -51,6 +51,14 @@ export const THEMES: Array<{
     desc: 'Grafit metal gövde ve sıcak amber teknik servis vurguları',
     swatch: '#f59e0b',
     swatch2: '#4fd1c5',
+  },
+  {
+    id: 'light',
+    name: 'Açık Tema',
+    short: 'Açık',
+    desc: 'Kırık beyaz yüzeyler, koyu yazılar ve yeşil vurgular',
+    swatch: '#296046',
+    swatch2: '#f4f4ed',
   },
 ]
 
@@ -477,10 +485,7 @@ export function loadSettings(storage: Pick<Storage, 'getItem'> = localStorage): 
         : highDpr
         ? 'medium'
         : 'low'
-    const theme: ThemeId =
-      parsed.theme === 'workshop' || parsed.theme === 'cyber' || parsed.theme === 'industrial'
-        ? parsed.theme
-        : def.theme
+    const theme = THEMES.find(({ id }) => id === parsed.theme)?.id ?? def.theme
     return {
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : def.soundEnabled,
       volume:

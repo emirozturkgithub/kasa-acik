@@ -233,13 +233,13 @@ export const SCREWS: ScrewDef[] = [
   { id: 'ssd_2', part: 'ssd', label: 'SSD Vidası #2', location: '2.5" SSD bölmesi alt deliği', pos: [1.20, 0.02, -0.305], normal: [0, 0, 1] },
 
   // 3.5" HDD (4 vida — kızağın 4 köşesi)
-  { id: 'hdd_1', part: 'hdd', label: 'HDD Vidası #1 (Sol Üst)', location: '3.5" HDD kızağı sol üst deliği', pos: [0.74, -0.68, 0.08], normal: [0, 0, 1] },
-  { id: 'hdd_2', part: 'hdd', label: 'HDD Vidası #2 (Sağ Üst)', location: '3.5" HDD kızağı sağ üst deliği', pos: [1.30, -0.68, 0.08], normal: [0, 0, 1] },
-  { id: 'hdd_3', part: 'hdd', label: 'HDD Vidası #3 (Sol Alt)', location: '3.5" HDD kızağı sol alt deliği', pos: [0.74, -0.96, 0.08], normal: [0, 0, 1] },
-  { id: 'hdd_4', part: 'hdd', label: 'HDD Vidası #4 (Sağ Alt)', location: '3.5" HDD kızağı sağ alt deliği', pos: [1.30, -0.96, 0.08], normal: [0, 0, 1] },
+  { id: 'hdd_1', part: 'hdd', label: 'HDD Vidası #1 (Sol Üst)', location: '3.5" HDD kızağı sol üst deliği', pos: [0.74, -0.68, 0.095], normal: [0, 0, 1] },
+  { id: 'hdd_2', part: 'hdd', label: 'HDD Vidası #2 (Sağ Üst)', location: '3.5" HDD kızağı sağ üst deliği', pos: [1.30, -0.68, 0.095], normal: [0, 0, 1] },
+  { id: 'hdd_3', part: 'hdd', label: 'HDD Vidası #3 (Sol Alt)', location: '3.5" HDD kızağı sol alt deliği', pos: [0.74, -0.96, 0.095], normal: [0, 0, 1] },
+  { id: 'hdd_4', part: 'hdd', label: 'HDD Vidası #4 (Sağ Alt)', location: '3.5" HDD kızağı sağ alt deliği', pos: [1.30, -0.96, 0.095], normal: [0, 0, 1] },
 
   // GPU Braketi (1 vida)
-  { id: 'gpu_1', part: 'gpu', label: 'Ekran Kartı Braket Vidası', location: 'Kasa sol arka PCIe bağlantı ayağı', pos: [-1.42, -0.18, 0.20], normal: [0, 0, 1] },
+  { id: 'gpu_1', part: 'gpu', label: 'Ekran Kartı Braket Vidası', location: 'Kasa sol arka PCIe bağlantı ayağı', pos: [-1.37, -0.18, 0.211], normal: [0, 0, 1] },
 
   // PSU Arka Vidaları (4 vida - kasa arka duvarı)
   { id: 'psu_1', part: 'psu', label: 'PSU Arka Vidası #1', location: 'Kasa arka PSU çerçevesi sol üst', pos: [-1.54, -0.96, -0.32], normal: [-1, 0, 0] },
@@ -257,12 +257,12 @@ export const HEADERS: HeaderDef[] = [
 
   // Kasa bağlantıları
   { id: 'JUSB3', label: 'JUSB3 (Ön USB 3.0)', location: 'Anakart sağ kenar alt bölümü', pos: [0.64, -0.18, -0.29], color: '#4c9aff', category: 'case', requiresPart: 'board' },
-  { id: 'HD_AUDIO', label: 'JAUD1 / HD_AUDIO', location: 'Anakart sol alt köşe', pos: [-1.14, -0.48, -0.30], color: '#c49eff', category: 'case', requiresPart: 'board' },
+  { id: 'HD_AUDIO', label: 'JAUD1 / HD_AUDIO', location: 'Anakart alt kenarı, sol vida deliğinin sağı', pos: [-0.99, -0.50, -0.32], color: '#c49eff', category: 'case', requiresPart: 'board' },
 
   // Güç kabloları
   { id: 'ATX_PWR1', label: 'ATX_PWR1 (24-Pin)', location: 'Anakart sağ orta kenar', pos: [0.65, 0.34, -0.27], color: '#ffd166', category: 'power', requiresPart: 'board' },
-  { id: 'CPU_PWR1', label: 'CPU_PWR1 (8-Pin EPS)', location: 'Anakart sol üst köşe', pos: [-1.12, 1.18, -0.28], color: '#ffba52', category: 'power', requiresPart: 'board' },
-  { id: 'GPU_PWR', label: 'GPU 8-Pin PCIe Güç', location: 'Ekran kartı sağ üst kenarı', pos: [0.24, -0.06, 0.34], color: '#a6df75', category: 'power', requiresPart: 'gpu' },
+  { id: 'CPU_PWR1', label: 'CPU_PWR1 (8-Pin EPS)', location: 'Anakart sol üst köşe', pos: [-1.04, 1.18, -0.28], color: '#ffba52', category: 'power', requiresPart: 'board' },
+  { id: 'GPU_PWR', label: 'GPU 8-Pin PCIe Güç', location: 'Ekran kartı sağ üst kenarı', pos: [0.23, -0.01, 0.32], color: '#a6df75', category: 'power', requiresPart: 'gpu' },
 
   // Diskler ve fanlar
   { id: 'SATA1', label: 'SATA1 (SSD Veri)', location: 'Anakart sağ alt SATA yuvası', pos: [0.64, -0.40, -0.29], color: '#53ebdc', category: 'drive', requiresPart: 'board' },
@@ -273,7 +273,8 @@ export const HEADERS: HeaderDef[] = [
   { id: 'SYS_FAN1', label: 'SYS_FAN1 (4-Pin)', location: 'Anakart sağ üst kenar (RAM yanı)', pos: [0.64, 0.92, -0.30], color: '#9bbcff', category: 'fan', requiresPart: 'board' },
 ]
 
-// Clean cable-management waypoints routed via rear tray grommets & PSU shroud cutouts (ZERO clipping through GPU/RAM/cooler!)
+// Power branches leave the fixed harness before splitting into the chassis channels.
+export const PSU_HARNESS_SPLIT: XYZ = [0.115, -1.10, -0.12]
 export const CABLES: CableDef[] = [
   {
     id: 'power_sw',
@@ -372,9 +373,9 @@ export const CABLES: CableDef[] = [
     color: '#c49eff',
     waypoints: [
       [-1.14, -0.78, -0.44],
-      [-1.14, -0.66, -0.36],
-      [-1.14, -0.56, -0.32],
-      [-1.14, -0.48, -0.30],
+      [-1.05, -0.66, -0.29],
+      [-0.99, -0.57, -0.26],
+      [-0.99, -0.50, -0.32],
     ],
     sourceDesc: 'Sol alt kablo kanalından çıkan HD Audio kablosu',
     targetDesc: 'Anakart sol alt köşesindeki JAUD1 / HD_AUDIO başlığı',
@@ -389,10 +390,17 @@ export const CABLES: CableDef[] = [
     requiresPolarity: false,
     color: '#ffd166',
     waypoints: [
-      [0.86, 0.34, -0.48],
-      [0.84, 0.34, -0.26],
-      [0.74, 0.34, -0.22],
-      [0.65, 0.34, -0.27],
+      PSU_HARNESS_SPLIT,
+      [0.28, -1.13, -0.24],
+      [0.36, -1.13, -0.53],
+      [0.41, -1.13, -0.68],
+      [0.79, -0.86, -0.69],
+      [0.79, 0.14, -0.69],
+      [0.79, 0.31, -0.58],
+      [0.79, 0.34, -0.28],
+      [0.77, 0.34, -0.14],
+      [0.69, 0.34, -0.14],
+      [0.65, 0.34, -0.218],
     ],
     sourceDesc: 'Sağ orta kauçuk kanaldan çıkan 24-pin ATX güç demeti',
     targetDesc: 'Anakart sağ kenarındaki ATX_PWR1 başlığı',
@@ -407,10 +415,17 @@ export const CABLES: CableDef[] = [
     requiresPolarity: false,
     color: '#ffba52',
     waypoints: [
-      [-1.12, 1.45, -0.48],
-      [-1.12, 1.40, -0.33],
-      [-1.12, 1.29, -0.25],
-      [-1.12, 1.18, -0.28],
+      PSU_HARNESS_SPLIT,
+      [0.28, -1.09, -0.25],
+      [0.30, -1.09, -0.55],
+      [0.24, -1.08, -0.70],
+      [-1.10, -0.84, -0.70],
+      [-1.12, 1.26, -0.70],
+      [-1.12, 1.44, -0.58],
+      [-1.12, 1.44, -0.25],
+      [-1.06, 1.34, -0.16],
+      [-1.04, 1.22, -0.16],
+      [-1.04, 1.18, -0.228],
     ],
     sourceDesc: 'Sol üst kablo geçişinden çıkan 4+4 pin işlemci güç kablosu',
     targetDesc: 'Anakart sol üst köşesindeki CPU_PWR1 başlığı',
@@ -425,11 +440,15 @@ export const CABLES: CableDef[] = [
     requiresPolarity: false,
     color: '#a6df75',
     waypoints: [
-      [0.24, -0.78, 0.34],
-      [0.24, -0.58, 0.48],
-      [0.24, -0.26, 0.56],
-      [0.24, -0.06, 0.48],
-      [0.24, -0.06, 0.34],
+      PSU_HARNESS_SPLIT,
+      [0.31, -1.04, 0.20],
+      [0.32, -0.81, 0.34],
+      [0.39, -0.70, 0.34],
+      [0.64, -0.56, 0.32],
+      [0.66, -0.13, 0.32],
+      [0.54, 0.13, 0.32],
+      [0.29, 0.14, 0.32],
+      [0.23, 0.064, 0.32],
     ],
     sourceDesc: 'PSU bölmesi ön kanalından ekran kartı önünden dolanan 8-pin PCIe kablosu',
     targetDesc: 'Ekran kartının sağ üst kenarındaki 8-pin güç girişi',
@@ -462,8 +481,17 @@ export const CABLES: CableDef[] = [
     requiresPolarity: false,
     color: '#ffd166',
     waypoints: [
-      [1.12, -0.78, -0.44],
-      [1.12, -0.46, -0.42],
+      PSU_HARNESS_SPLIT,
+      [0.39, -1.01, -0.15],
+      [0.55, -1.01, -0.16],
+      [0.62, -1.04, -0.16],
+      [0.68, -1.16, -0.14],
+      [0.84, -1.18, -0.08],
+      [1.15, -1.17, 0.15],
+      [1.17, -0.94, 0.16],
+      [1.17, -0.51, 0.13],
+      [1.17, -0.37, -0.08],
+      [1.12, -0.31, -0.36],
       [1.12, -0.22, -0.38],
       [1.12, -0.085, -0.345],
     ],
@@ -498,10 +526,10 @@ export const CABLES: CableDef[] = [
     requiresPolarity: false,
     color: '#ffd166',
     waypoints: [
-      [-0.08, -1.04, -0.08],
-      [0.24, -1.02, -0.06],
-      [0.52, -0.96, -0.065],
-      [0.655, -0.935, -0.065],
+      PSU_HARNESS_SPLIT,
+      [0.26, -1.02, -0.06],
+      [0.49, -0.96, -0.065],
+      [0.61, -0.935, -0.065],
     ],
     sourceDesc: 'PSU bölmesi kablo geçidinden doğrudan HDD 15-pin güç yuvasına uzanan SATA güç kablosu',
     targetDesc: 'Alt kızaktaki 3.5" HDD sol 15-pin güç girişi',
