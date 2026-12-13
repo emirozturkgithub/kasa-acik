@@ -1,0 +1,145 @@
+.svc {
+  --space: clamp(18px, 2vw, 30px);
+  --gap: clamp(14px, 1.6vw, 24px);
+  --tint: color-mix(in srgb, var(--cyan) 9%, var(--panel));
+  max-width: 1260px;
+  margin-inline: auto;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0,1fr);
+  font: 16px/1.42 "Segoe UI", system-ui, sans-serif;
+}
+.svc h1,.svc h2,.svc p { margin:0; }
+.svc h1 { font-size: clamp(28px, 2.6vw, 36px); letter-spacing: -.04em; }
+.svc h2 { font-size: clamp(21px, 1.7vw, 25px); line-height:1.2; letter-spacing:-.03em; }
+.svc p,.svc small { color:var(--text-secondary); font:inherit; line-height:1.48; }
+.svc small { display:block; font-size: .94rem; }
+.svc button { font-family:inherit; font-size:16px; min-height:46px; border-radius:12px; padding-inline:16px; text-transform:none; letter-spacing:normal; clip-path:none; }
+.svc-row,.svc-person,.svc-check,.svc-actions,.svc-machine,.svc-choice,.svc-links button { display:flex; align-items:center; gap:14px; }
+.svc-row { justify-content:space-between; flex-wrap:wrap; }
+.svc-head span { color:var(--text-secondary); font-weight:600; }
+.svc-grid,.svc-orders,.svc-links { display:grid; gap:var(--gap); grid-template-columns: minmax(0,1.18fr) minmax(0,1fr); }
+.svc-panel,.svc button.svc-choice,.svc-links button {
+  background:var(--panel); border:1px solid var(--line); border-radius:18px; overflow:hidden;
+  box-shadow:0 8px 24px #0408160c;
+}
+.svc .svc-hero {
+  position:relative; background-size:cover; background-position:center; color:white; padding:clamp(24px,3.4vw,48px);
+  display:flex; align-items:flex-start; flex-direction:column; gap:16px; min-height:380px;
+}
+.svc-kicker { font-weight:700; font-size:16px; color:#ffcb72; }
+:root[data-theme=workshop] .svc-kicker, :root[data-theme=cyber] .svc-kicker {color:var(--cyan)}
+:root[data-theme=light] .svc-kicker {color:#acefc4}
+.svc-hero h2 { font-size:clamp(30px,3.1vw,44px); color:white; max-width:92%; letter-spacing:-.04em; }
+.svc-hero p { max-width:390px; color:#eef3fa; font-size:17px; text-shadow:0 1px 5px #030916; }
+.svc-hero .primary {min-height:52px; margin:4px 0 8px;}
+.svc-meter {margin-top:auto;width:100%;padding:13px 17px 17px;background:#0a1320da;border:1px solid #ffffff30;border-radius:13px;}
+.svc-meter>div:last-child {display:flex;gap:5px;margin-top:11px}
+.svc-meter i {height:8px;border-radius:4px;flex:1;background:#414d5b}
+.svc-meter .filled {background:var(--cyan)}
+:root[data-theme=light] .svc-meter .filled {background:#7be7bc}
+.svc-ticket,.svc-pad { padding:var(--space); }
+.svc-ticket {display:flex; flex-direction:column; gap:16px;justify-content:center;}
+.svc-person b {font-size:1.28rem}
+.svc-face { width:68px;height:68px; flex:none; border-radius:50%; }
+.svc-values { background:var(--panel-alt); border-radius:14px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:15px 0; }
+.svc-values div {padding:0 clamp(10px,1.25vw,20px);border-right:1px solid var(--line)}
+.svc-values div:last-child {border:0}
+.svc-values b {font-size:clamp(17px,1.48vw,22px);letter-spacing:-.035em;display:block;margin-top:4px;font-variant-numeric:tabular-nums;}
+.svc-chips {display:flex;gap:9px 16px;flex-wrap:wrap;}
+.svc-chips span {display:inline-flex;align-items:center;gap:6px;font-size:15px}
+.svc-links {grid-template-columns:repeat(3,minmax(0,1fr))}
+.svc-links button {text-align:left;padding:22px;}
+.svc-links b,.svc-choice b {font-size:1.17rem;letter-spacing:-.018em;}
+.svc-links span {background:var(--accent-soft);color:var(--cyan);border-radius:14px;display:grid;place-items:center;width:52px;height:52px;flex:none}
+.svc-links button>svg,.svc-choice>svg:last-child {margin-left:auto;flex:none}
+.svc .svc-links button:hover,.svc .svc-choice:hover { border-color:var(--cyan);background:var(--panel-hi); }
+.svc-fold {padding:0 var(--space)}
+.svc-fold summary {cursor:pointer;font-size:17px;font-weight:600;padding:18px 0;}
+.svc-fold[open] {padding-bottom:22px}
+.svc-fold .ws-slot-row {padding:9px 12px;flex-wrap:wrap}
+.svc-fold .ws-slot-key,.svc-fold .ws-slot-val {font:600 15px "Segoe UI";white-space:normal;overflow-wrap:anywhere}
+.svc-orders { grid-template-columns:minmax(0,.83fr) minmax(0,1.4fr);align-items:start; }
+.svc-offers {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+.svc button.svc-choice {padding:22px;min-height:130px;text-align:left;}
+.svc-choice strong {display:block;margin-top:9px;font-size:1.21rem;}
+.svc .svc-choice[aria-pressed=true] {background:var(--tint);border-color:var(--cyan);box-shadow:inset 0 0 0 1px var(--cyan);}
+.svc-choice[aria-pressed=true] strong,.svc-choice[aria-pressed=true]>svg:last-child {color:var(--cyan)}
+.svc-brief,.svc-machine {background:radial-gradient(ellipse at 90% 55%,color-mix(in srgb,var(--accent-2) 15%,transparent),transparent 75%),var(--panel-hi);padding:var(--space);}
+.svc-brief {position:relative;isolation:isolate;padding-right:28%;min-height:160px;}
+.svc-brief b {color:var(--cyan)}
+.svc-brief h2,.svc-machine h2 {font-size:clamp(21px,2vw,28px);margin:7px 0}
+.svc-art {position:absolute;right:4%;top:6%;width:22%;height:88%;color:var(--cyan);filter:drop-shadow(0 8px 8px #0b102744);z-index:-1}
+.svc-pad .svc-values { margin-bottom:22px }
+.svc-check {padding:13px 0; border-bottom:1px solid var(--line)}
+.svc-check:last-child {border:0}
+.svc-check span {width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none}
+.svc-pass {color:var(--good);background:var(--good-bg)}
+.svc-wait {color:var(--warn);background:var(--warn-bg)}
+.svc-actions {margin-top:20px;flex-wrap:wrap}
+.svc-actions button.primary {flex:1 1 240px; min-height:52px;}
+.svc .confirm-box {flex-wrap:wrap}
+.svc .svc-test {display:flex;align-items:center;text-align:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 50% 37%,var(--panel-hi),transparent 68%),var(--panel);gap:15px;padding:var(--space);}
+.svc-test .svc-dial {width:min(95%,430px);display:block}
+.svc-test h2 {font-size:clamp(25px,2.3vw,32px);}
+.svc-test p {max-width:440px;min-height:2.8em;font-size:17px;}
+.svc-test .primary {width:min(100%,370px);font-size:18px;min-height:54px}
+.svc-machine img {width:37%;height:144px;object-fit:contain;filter:drop-shadow(0 7px 9px #10172c55)}
+.svc-machine b {display:block;margin-top:8px}
+.svc-fold .bench-telemetry-stack {margin-top:16px}
+.svc-running {animation:svc-progress 1.3s ease-in-out both;}
+@keyframes svc-progress { from {stroke-dasharray:0 101} to {stroke-dasharray:100 101} }
+@media(prefers-reduced-motion:reduce){.svc-running {animation:none}}
+@media(max-height:820px) and (min-width:930px) {
+  .svc {--space:20px;--gap:16px}
+  .svc .svc-hero {padding:28px}
+  .svc .svc-ticket {gap:12px}
+  .svc-test .svc-dial {width:min(84%,365px)}
+  .svc-machine img {height:114px}
+  .svc-check {padding:10px 0}
+  .svc-links button {padding:16px}
+  .svc-brief {min-height:auto}
+}
+@media(max-width:980px){
+  .svc .svc-choice {gap:10px;padding:14px;}
+  .svc-face {width:52px;height:52px}
+  .svc-links button {padding:14px;gap:10px}
+  .svc-grid {grid-template-columns:1fr 1fr}
+}
+@media(max-width:860px){
+  .svc-grid,.svc-orders {grid-template-columns:minmax(0,1fr)}
+  .svc .svc-choice {min-height:auto}
+  .svc-choice strong {margin-top:3px}
+  .svc-links {grid-template-columns:1fr}
+  .svc-machine img {height:105px}
+  .svc-test .svc-dial {max-width:340px}
+  .svc .svc-hero {min-height:330px}
+  .svc .svc-fold .two-col,.svc .ws-slot-matrix {grid-template-columns:1fr;}
+}
+@media(max-width:540px){
+  .svc {--space:16px}
+  .svc .svc-hero {padding:20px}
+  .svc-hero h2 {font-size:29px}
+  .svc-hero p {font-size:16px}
+  .svc-values {grid-template-columns:1fr;gap:6px;padding:10px 6px}
+  .svc-values div {display:flex;align-items:center;justify-content:space-between;border:0;gap:8px;}
+  .svc-values b {margin:0}
+  .svc-brief {padding-right:16px}
+  .svc-brief h2 {max-width:75%}
+  .svc-art {height:62px;top:12px;width:21%}
+  .svc-brief b {display:block;max-width:75%}
+  .svc-machine img {width:30%;height:88px}
+  .svc .svc-pad .svc-actions button {width:100%}
+  .svc .svc-ticket .svc-row {gap:8px}
+  .svc .svc-ticket .svc-row button {font-size:14px;padding:0 9px}
+  .svc .svc-fold .bench-mini-stats {grid-template-columns:1fr}
+  .svc .svc-fold .row {flex-wrap:wrap}
+  .svc .svc-fold .bench-rig-grid {grid-template-columns:1fr}
+}
+
+#job-detail { scroll-margin-top: 80px }
+@media (max-width: 860px) {
+  .svc button.svc-choice {min-height:94px;padding:14px}
+  .svc .svc-hero {background-blend-mode:normal;box-shadow:inset 0 0 0 1000px #070e1945}
+  .svc-offers {gap:9px}
+}

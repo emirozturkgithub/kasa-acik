@@ -1,0 +1,34 @@
+# Dependencies and regenerable build outputs
+node_modules/
+dist/
+dist-single/
+.vite/
+
+# Temporary Impeccable cache
+.impeccable/hook.cache.json
+
+# Secrets, environment files, and credentials
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*secret*
+*credential*
+api/config.local.php
+api/config.prod.php
+
+# Logs, temporary files, archives, and OS clutter
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tmp
+*.bak
+*.zip
+.DS_Store
+Thumbs.db
+
+# Preserve standalone release artifact explicitly
+!Kasa-Acik.html
