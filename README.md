@@ -1,9 +1,26 @@
-# Kasa Açık!
+# Kasa Açık! v3.3.0
 
-ZIP içeriğini deponun kök dizinine çıkar. GitHub Pages ayarlarında yayımlanacak dalı ve kök dizini seç. Ana adres `index.html` üzerinden açılır. `Kasa-Acik!.html` de doğrudan aynı oyunu açar. İki dosya aynı HTML'i içerir.
+Kasa Açık!, Türkçe bir bilgisayar toplama ve dükkân simülasyonu. Uyumlu parçaları seç, bilgisayarı 3D ortamda kur, sistemi test et ve müşteri siparişlerini tamamla.
+
+[Tarayıcıda oyna](https://emirozturkgithub.github.io/kasa-acik/) · [Sürüm ve indirme dosyaları](https://github.com/emirozturkgithub/kasa-acik/releases)
+
+## Nasıl oynanır?
+
+1. **Montaj Eğitimi** ile başla. Yan paneli aç, parçaları doğru yuvalara yerleştir, işlemciye termal macun sür ve soğutucuyu monte et.
+2. Güç, ön panel, SATA ve fan kablolarını uygun soketlere bağla. Ardından güç düğmesine basıp sistemin açılışını kontrol et.
+3. **Atölye** modunda bütçene ve müşterinin ihtiyacına uygun parçaları mağazadan al. Sistemi kur, UstaBench ile performansını ölç ve siparişi tamamla.
+
+Kurulum gerektirmeyen sürüm için Releases bölümündeki `Kasa-Acik-v3.3.0.html` dosyasını indirip güncel, WebGL 2 destekli bir tarayıcıda aç.
+
+## v3.3.0 yenilikleri
+
+- SSD ve HDD SATA veri kabloları ile CPU ve kasa fanı kablolarının boş uçları görünür ve sürüklenebilir.
+- Ön fanların iç görünümü yenilendi. Kanatlar, motor göbekleri ve destek kolları açık metal ızgaranın arkasından görülebiliyor.
+- Ön panele şeffaf kapak eklendi. Üst fan yuvaları büyütüldü ve radyatör montaj delikleriyle hizalandı.
+- GitHub Pages ana sayfası oyunu doğrudan açıyor.
 
 ## Geliştirme
 
-`source/` dizininde `npm install` ve `npm run dev` çalıştır. Test için `npm test`, derleme için `npm run build` kullan.
+`source/` dizininde `npm install` ve `npm run dev` komutlarını çalıştır. Testler için `npm test`, derleme için `npm run build` kullan.
 
-Son kablo, cam ve ızgara yamaları yayımlanan iki HTML dosyasındadır. TypeScript kaynakları bu yamalardan önceki sürümdür.
+Son kablo, cam ve ızgara yamaları dağıtım HTML dosyalarındadır. TypeScript kaynakları bu yamalardan önceki sürümdür.
