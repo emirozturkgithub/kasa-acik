@@ -14,6 +14,12 @@ Kurulum gerektirmeyen sürüm için Releases bölümündeki `Kasa-Acik-v3.3.0.ht
 
 ## v3.3.0 yenilikleri
 
+- Montaj Eğitimi'ne **3 farklı soğutucu seçeneği** eklendi: **Hyper 212 (Tek Kule)**, **DeepCool AK620 (Çift Kule)** ve **240mm AIO Sıvı Soğutucu** (4 pompa + 4 tavan radyatör vidası).
+- **220V priz fişi, PSU şalteri (`0→1`) ve menteşeli arka yan kapak** eklendi; PSU montajından sonra kablo prize sürüklenip takılabiliyor.
+- **Sürükle-bırak ve "Tak" butonları yenilendi:** Hem 3D sahnedeki hem sağ paneldeki **Tak** butonları kısa tıkta otomatik montaj yapıyor, basılı tutup sürükleyince doğrudan 3D sürükle-bırak başlatıyor.
+- **3D hata düzeltmeleri:** Tek kule soğutucunun sürükle-bırak sırasında kaybolması ve 220V priz fişi sürüklenirken oluşan kablo ayrılması / grafik bozulması giderildi.
+- **İşlemci ve ekran kartı yönlendirmeleri iyileştirildi:** İşlemci aşamasında kamera sokete odaklanıyor ve **Mandalı aç / Mandalı kapat** etiketi görünüyor; ekran kartı adımında hem **PCIe kapağı** hem **PCIe x16 mandalı** nabız animasyonuyla vurgulanıyor.
+- **Talimatlar kapalıyken aşama gezintisi ve hizalama:** Talimatlar kapalı modda da `← / →` okları, aşama seçici ve 12 segmentli ilerleme çubuğu gösteriliyor; anakart #1 ve #6 vidalarının MOSFET/SATA yuvalarıyla üst üste binmesi düzeltildi.
 - SSD ve HDD SATA veri kabloları ile CPU ve kasa fanı kablolarının boş uçları görünür ve sürüklenebilir.
 - Ön fanların iç görünümü yenilendi. Kanatlar, motor göbekleri ve destek kolları açık metal ızgaranın arkasından görülebiliyor.
 - Ön panele şeffaf kapak eklendi. Üst fan yuvaları büyütüldü ve radyatör montaj delikleriyle hizalandı.
