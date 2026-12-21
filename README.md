@@ -2,7 +2,7 @@
 
 Kasa Açık!, Türkçe bir bilgisayar toplama ve dükkân simülasyonu. Uyumlu parçaları seç, bilgisayarı 3D ortamda kur, sistemi test et ve müşteri siparişlerini tamamla.
 
-[Tarayıcıda oyna](https://www.google.com/search?q=https%3A%2F%2Femirozturkgithub.github.io%2Fkasa-acik%2F) · [Sürüm ve indirme dosyaları](https://github.com/emirozturkgithub/kasa-acik/releases)
+[Tarayıcıda oyna](https://emirozturkgithub.github.io/kasa-acik/) · [Sürüm ve indirme dosyaları](https://github.com/emirozturkgithub/kasa-acik/releases)
 
 ## Nasıl oynanır?
 
