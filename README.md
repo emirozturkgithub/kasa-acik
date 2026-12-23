@@ -24,7 +24,7 @@ Kurulum gerektirmeyen sürüm için Releases bölümündeki `Kasa-Acik-v3.3.0.ht
 
 * GitHub Pages ana sayfası oyunu doğrudan açıyor.
 
-* Parça fiyatları ve müşteri sipariş bütçeleri güncel 2026 Türkiye donanım piyasasına (60.000 ₺ başlangıç bakiyesi) uyarlandı ve katalog son sayfa sıfırlama butonu düzeltildi.
+* Parça fiyatları ve müşteri sipariş bütçeleri güncel 2026 Türkiye donanım piyasasına uyarlandı ve katalog son sayfa sıfırlama butonu düzeltildi.
 
 ## Geliştirme
 
