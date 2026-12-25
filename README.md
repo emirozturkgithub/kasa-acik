@@ -12,7 +12,7 @@ Kasa Açık!, Türkçe bir bilgisayar toplama ve dükkân simülasyonu. Uyumlu p
 
 3. **Atölye** modunda bütçene ve müşterinin ihtiyacına uygun parçaları mağazadan al. Sistemi kur, UstaBench ile performansını ölç ve siparişi tamamla.
 
-Kurulum gerektirmeyen sürüm için Releases bölümündeki `Kasa-Acik-v3.3.0.html` dosyasını indirip güncel, WebGL 2 destekli bir tarayıcıda aç.
+Kurulum gerektirmeyen sürüm için Releases bölümündeki `Kasa-Acik!.html` dosyasını indirip güncel, WebGL 2 destekli bir tarayıcıda aç.
 
 ## v3.3.0 yenilikleri
 
